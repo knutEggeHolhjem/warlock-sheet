@@ -202,6 +202,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .sync-fields label{display:grid; gap:.2rem; font-size:.9rem; color:var(--muted)}
 .sync-fields input, #codeText{width:100%; padding:.45rem; font:inherit; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px}
 #codeText{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.8rem; resize:vertical}
+.sync-status{display:flex; align-items:baseline; gap:.5rem; flex-wrap:wrap}
+.sync-compare{margin:.25rem 0 .75rem; padding-left:1.1rem}
+.sync-compare li{margin:.2rem 0}
 @keyframes flash{from{background:color-mix(in srgb, var(--accent) 18%, transparent)} to{background:transparent}}
 .history{position:fixed; left:0; right:0; bottom:0; z-index:19; max-height:55vh; overflow:auto; background:var(--surface); border-top:1px solid var(--line); padding:1rem 1rem 140px; display:none}
 .history.show{display:block}
@@ -218,7 +221,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div>
       <input class="name" id="name" placeholder="Character name" aria-label="Character name">
       <div class="subtitle">Human warlock 5, Great Old One, Pact of the Tome. Raven familiar.</div>
-      <div style="margin-top:.6rem"><button class="theme-btn" id="themeBtn" type="button">Switch light or dark</button></div>
+      <div style="margin-top:.6rem; display:flex; gap:.4rem; flex-wrap:wrap">
+        <button class="theme-btn" id="themeBtn" type="button">Switch light or dark</button>
+        <button class="theme-btn" id="syncBadge" type="button" title="Go to GitHub sync" hidden></button>
+      </div>
     </div>
     <section class="hp" aria-label="Hit points">
       <div class="hp-row">
@@ -345,16 +351,21 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
         <h3>GitHub sync</h3>
-        <p class="note" style="margin-top:0">Keeps your sheet in a secret gist on your GitHub account. Any device with the same token and gist ID loads the same sheet. Works on GitHub Pages, not inside the Claude preview.</p>
+        <p class="note" style="margin-top:0">Keeps your sheet in a secret gist on your GitHub account, so every device shows the same character. Paste your access token once on each device. The sheet finds the gist by itself and remembers both.</p>
         <div class="sync-fields">
           <label>Access token<input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_…"></label>
-          <label>Gist ID<input type="text" id="ghGist" autocomplete="off" placeholder="Filled in after the first save"></label>
+          <label>Gist ID<input type="text" id="ghGist" autocomplete="off" placeholder="Found or created automatically"></label>
         </div>
         <div class="rests">
-          <button class="btn primary" type="button" id="ghSave">Save to GitHub</button>
+          <button class="toggle" type="button" id="ghAuto" aria-pressed="true">Sync automatically</button>
+          <button class="btn" type="button" id="ghSave">Save to GitHub</button>
           <button class="btn" type="button" id="ghLoad">Load from GitHub</button>
         </div>
-        <p class="note" id="syncStatus" role="status"></p>
+        <p class="note">With Sync automatically on, the sheet loads the latest copy when you open it and saves a few seconds after each change. If this device and GitHub both changed, it asks which to keep. Turn it off to work only with save files on this device.</p>
+        <div class="sync-status">
+          <p class="note" id="syncStatus" role="status"></p>
+          <button class="btn small" type="button" id="syncCancel" hidden>Cancel</button>
+        </div>
       </section>
 
     </div>
@@ -371,6 +382,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="btn" type="button" id="codeCopy">Copy code</button>
     <button class="btn primary" type="button" id="codeLoad">Load this code</button>
   </div>
+</dialog>
+
+<dialog id="syncDlg" aria-labelledby="syncDlgH">
+  <form method="dialog">
+    <h2 id="syncDlgH"></h2>
+    <p class="note" id="syncDlgText" style="margin-top:0"></p>
+    <ul class="sync-compare" id="syncDlgList"></ul>
+    <div class="rests" id="syncDlgBtns"></div>
+  </form>
 </dialog>
 
 <dialog id="bookDlg" aria-labelledby="bookH">
@@ -508,7 +528,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     }catch(e){}
     return JSON.parse(JSON.stringify(DEFAULT));
   }
-  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} scheduleSync(); }
 
   // Dice
   function rnd(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % n) + 1; }
@@ -583,7 +603,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   function renderHistory(){
     const ol = document.getElementById('historyList');
     ol.innerHTML = '';
-    document.getElementById('undoBtn').disabled = !history.length;
+    document.getElementById('undoBtn').disabled = !history.length || !!history[0].locked;
     history.forEach(h=>{
       const li = document.createElement('li');
       const b = document.createElement('b'); b.textContent = h.title + (h.total!==undefined && h.total!=='' ? ': '+h.total : '');
@@ -939,11 +959,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   function exportData(){
     return JSON.stringify({app:'goo-warlock-sheet', version:1, savedAt:new Date().toISOString(), state:S}, null, 2);
   }
-  function applyData(text){
+  function parseSave(text){
     const data = JSON.parse(text);
     const st = data && data.state ? data.state : data;
     if(!st || typeof st!=='object' || typeof st.hp!=='number') throw new Error('bad');
-    S = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), st);
+    return {state: Object.assign(JSON.parse(JSON.stringify(DEFAULT)), st), savedAt: data.savedAt};
+  }
+  function applyData(text){
+    S = parseSave(text).state;
     save(); nameEl.value = S.name || ''; renderSpells(); render();
   }
   document.getElementById('exportBtn').addEventListener('click', ()=>{
@@ -958,10 +981,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
   document.getElementById('importFile').addEventListener('change', e=>{
     const f = e.target.files[0]; if(!f) return;
-    f.text().then(t=>{
-      try{ applyData(t); log('Save file loaded', f.name+' is now on your sheet.', ''); }
-      catch(err){ log('Couldn’t load that file', 'It isn’t a save from this sheet. Pick the .json file you downloaded.', ''); }
-    });
+    f.text()
+      .then(t=>loadLocal(t, 'Save file loaded', f.name+' is now on your sheet.'))
+      .catch(()=>log('Couldn’t load that file', 'It isn’t a save from this sheet. Pick the .json file you downloaded.', ''));
     e.target.value = '';
   });
 
@@ -978,62 +1000,265 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       .then(done).catch(()=>{ try{ document.execCommand('copy'); done(); }catch(err){ codeErr.textContent = 'Copying was blocked. Select the code and copy it yourself.'; } });
   });
   document.getElementById('codeLoad').addEventListener('click', ()=>{
-    try{ applyData(codeText.value); codeDlg.close(); log('Save code loaded', 'Your sheet now matches the code.', ''); }
-    catch(err){ codeErr.textContent = 'That isn’t a save code from this sheet. Copy the whole code and try again.'; }
+    const text = codeText.value;
+    try{ parseSave(text); }
+    catch(err){ codeErr.textContent = 'That isn’t a save code from this sheet. Copy the whole code and try again.'; return; }
+    codeDlg.close();
+    loadLocal(text, 'Save code loaded', 'Your sheet now matches the code.');
   });
 
-  const SYNC_KEY = KEY+'-sync';
+  // GitHub sync. A secret gist holds the sheet, so every device can show the same character.
+  // With auto-sync on, the sheet checks GitHub when it opens or comes back into view, and saves a few
+  // seconds after each change. It never overwrites newer changes silently: if this device and GitHub
+  // both changed, it asks which sheet to keep. With auto-sync off, nothing leaves this device unless
+  // you press Save to GitHub.
+  const SYNC_KEY = KEY+'-sync', GIST_FILE = 'warlock-sheet.json';
   let sync = {};
-  try{ sync = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); }catch(e){}
+  try{ sync = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}') || {}; }catch(e){}
+  if(typeof sync.auto!=='boolean') sync.auto = true;
   const tokEl = document.getElementById('ghToken'), gistEl = document.getElementById('ghGist'), statEl = document.getElementById('syncStatus');
+  const autoBtn = document.getElementById('ghAuto'), cancelBtn = document.getElementById('syncCancel'), badge = document.getElementById('syncBadge');
+  const syncDlg = document.getElementById('syncDlg');
   tokEl.value = sync.token || ''; gistEl.value = sync.gist || '';
-  function saveSync(){
-    sync = {token: tokEl.value.trim(), gist: gistEl.value.trim()};
-    try{ localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); }catch(e){}
+  // busy holds the AbortController of the sync in flight; again asks for one more sync after it
+  let busy = null, busyMode = '', again = false, asking = false, timer = 0, lastCheck = 0;
+
+  function storeSync(){ try{ localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); }catch(e){} }
+  function readFields(){
+    const gist = gistEl.value.trim();
+    if(gist !== (sync.gist || '')){ delete sync.remoteAt; delete sync.syncedKey; }  // another gist starts fresh
+    sync.token = tokEl.value.trim(); sync.gist = gist; storeSync();
   }
-  tokEl.addEventListener('change', saveSync); gistEl.addEventListener('change', saveSync);
-  function gh(path, opts){
+  const autoOn = ()=> !!(sync.auto && sync.token);
+  const okBadge = ()=> sync.auto ? 'Synced '+now() : 'Sync off';
+  function setStatus(text, badgeText){
+    statEl.textContent = text;
+    if(badgeText!==undefined) badge.textContent = badgeText;
+    badge.hidden = !sync.token || !badge.textContent;
+    autoBtn.setAttribute('aria-pressed', String(!!sync.auto));
+  }
+  function stopAuto(text){
+    sync.auto = false; storeSync(); clearTimeout(timer);
+    if(busy) busy.abort();
+    setStatus(text || 'Auto-sync is off. Changes stay on this device until you turn it back on or press Save to GitHub.', 'Sync off');
+  }
+
+  // Compare only the character, not this device's view choices (spell tab, roll mode)
+  function canon(v){
+    if(Array.isArray(v)) return '['+v.map(canon).join(',')+']';
+    if(v && typeof v==='object') return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}';
+    return JSON.stringify(v);
+  }
+  function charKey(st){ const c = Object.assign({}, st); delete c.tab; delete c.adv; return canon(c); }
+  const dirty = ()=> charKey(S) !== sync.syncedKey;
+  function summary(st){
+    const left = Array.isArray(st.slots) ? st.slots.filter(x=>!x).length : 0;
+    return (st.name || 'Unnamed')+', '+st.hp+' of '+MAX_HP+' HP, '+left+' of 2 slots left';
+  }
+  const now = ()=>new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const when = iso=> iso ? new Date(iso).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'}) : 'at an unknown time';
+
+  function gh(path, opts, signal){
     return fetch('https://api.github.com'+path, Object.assign({
+      cache:'no-store', signal,
       headers:{'Accept':'application/vnd.github+json', 'Authorization':'Bearer '+sync.token, 'Content-Type':'application/json'}
     }, opts || {})).then(r=> r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
   }
   function syncError(err){
     const m = String(err && err.message);
-    if(m==='401' || m==='403') return 'GitHub rejected the token. Check that it’s correct and has read and write access to gists.';
-    if(m==='404') return 'Gist not found. Check the gist ID, or clear it to create a new gist on the next save.';
-    if(m==='nofile') return 'That gist has no warlock-sheet.json file.';
-    if(m==='bad') return 'The saved copy isn’t a save from this sheet.';
-    return 'Couldn’t reach GitHub. Check your connection. Sync doesn’t work inside the Claude preview.';
+    if(m==='401' || m==='403') return 'GitHub rejected the token. Check that it’s correct, hasn’t expired, and has read and write access to gists.';
+    if(m==='404') return 'Gist not found. Clear the gist ID to find or create it again.';
+    if(m==='nofile') return 'That gist has no warlock-sheet.json file. Clear the gist ID to find or create the right one.';
+    if(m==='bad') return 'The copy on GitHub isn’t a save from this sheet.';
+    return 'Couldn’t reach GitHub. Your changes are kept on this device'+(autoOn() ? ' and sync when you’re back online.' : '.');
   }
-  const now = ()=>new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  // With no gist ID yet, look for a gist that already holds the sheet
+  async function findGist(signal){
+    let best = null;
+    for(let page=1; page<=10; page++){
+      const list = await gh('/gists?per_page=100&page='+page, null, signal);
+      list.forEach(g=>{ if(g.files && g.files[GIST_FILE] && (!best || g.updated_at > best.updated_at)) best = g; });
+      if(list.length < 100) break;
+    }
+    return best ? best.id : '';
+  }
+  async function fetchRemote(signal){
+    if(!sync.gist){
+      const id = await findGist(signal);
+      if(!id) return null;
+      sync.gist = id; gistEl.value = id; storeSync();
+    }
+    const g = await gh('/gists/'+sync.gist, null, signal);
+    const f = g.files && g.files[GIST_FILE];
+    if(!f) throw new Error('nofile');
+    const text = f.truncated ? await fetch(f.raw_url, {signal}).then(r=>r.text()) : f.content;
+    return Object.assign(parseSave(text), {at: g.updated_at});
+  }
+  function markSynced(id, at, key){
+    sync.gist = id; gistEl.value = id; sync.remoteAt = at; sync.syncedKey = key; storeSync();
+  }
+  async function pushRemote(signal){
+    const key = charKey(S), files = {[GIST_FILE]: {content: exportData()}};
+    const g = sync.gist
+      ? await gh('/gists/'+sync.gist, {method:'PATCH', body: JSON.stringify({files})}, signal)
+      : await gh('/gists', {method:'POST', body: JSON.stringify({description:'Warlock character sheet', public:false, files})}, signal);
+    markSynced(g.id, g.updated_at, key);
+  }
+  function applyRemote(r){
+    S = Object.assign(r.state, {tab: S.tab, adv: S.adv});
+    markSynced(sync.gist, r.at, charKey(S));
+    save(); nameEl.value = S.name || ''; renderSpells(); render();
+    log('Loaded from GitHub', 'This is the sheet saved '+when(r.savedAt)+'.', '');
+    history.forEach(h=>{ h.locked = true; });  // undo can't reach back past a sheet from another device
+    renderHistory();
+  }
+
+  // A small modal with a comparison list and buttons; resolves with the chosen button's value
+  function askDlg(title, text, rows, buttons){
+    asking = true;
+    document.getElementById('syncDlgH').textContent = title;
+    document.getElementById('syncDlgText').textContent = text;
+    const list = document.getElementById('syncDlgList'); list.innerHTML = '';
+    rows.forEach(([k,v])=>{
+      const li = document.createElement('li'), b = document.createElement('b');
+      b.textContent = k+': '; li.append(b, v); list.append(li);
+    });
+    const btns = document.getElementById('syncDlgBtns'); btns.innerHTML = '';
+    buttons.forEach(([value,label,primary])=>{
+      const b = document.createElement('button');
+      b.className = 'btn'+(primary?' primary':''); b.value = value; b.textContent = label;
+      btns.append(b);
+    });
+    return new Promise(resolve=>{
+      syncDlg.returnValue = '';
+      syncDlg.addEventListener('close', ()=>{ asking = false; resolve(syncDlg.returnValue || 'cancel'); }, {once:true});
+      syncDlg.showModal();
+    });
+  }
+  function askConflict(mode, firstTime, remote){
+    const saved = 'saved '+when(remote.savedAt);
+    const text = firstTime ? 'This device already has a sheet, and there’s a different one on GitHub. Which one should be kept? The other is replaced.'
+      : mode==='push' ? 'The sheet on GitHub was changed on another device after this device last synced. Which one should be kept?'
+      : mode==='pull' ? 'This device has changes that aren’t on GitHub yet. Which sheet should be kept?'
+      : 'This device and GitHub both changed since the last sync. Which sheet should be kept? The other is replaced.';
+    return askDlg('Which sheet should be kept?', text,
+      [['This device', summary(S)], ['GitHub', summary(remote.state)+', '+saved]],
+      [['cancel','Cancel'], ['local','Keep this device’s sheet'], ['remote','Use the GitHub sheet']]);
+  }
+
+  // mode 'auto' syncs whichever side changed. 'push' and 'pull' are the Save and Load buttons,
+  // which ask before replacing newer changes. 'force' saves this device's sheet without asking.
+  async function reconcile(mode){
+    if(!sync.token || asking) return;
+    if(busy){ again = true; return; }
+    const ctl = new AbortController(); busy = ctl; busyMode = mode;
+    cancelBtn.hidden = false;
+    setStatus(mode==='pull' ? 'Loading from GitHub…' : 'Syncing with GitHub…', 'Syncing…');
+    try{
+      const remote = await fetchRemote(ctl.signal);
+      lastCheck = Date.now();
+      let action;
+      if(!remote){
+        if(mode==='pull'){ setStatus('There’s no sheet on GitHub yet. Press Save to GitHub to put this one there.', okBadge()); return; }
+        action = 'local';  // no gist yet: this device creates it
+      }else if(charKey(remote.state)===charKey(S)){
+        markSynced(sync.gist, remote.at, charKey(S)); action = 'none';
+      }else{
+        const firstTime = !sync.remoteAt;
+        const remoteChanged = remote.at !== sync.remoteAt;
+        // A device that has never been touched just takes the GitHub sheet
+        const localChanged = dirty() && !(firstTime && charKey(S)===charKey(DEFAULT));
+        const conflict = mode==='push' ? remoteChanged : mode==='pull' ? localChanged : mode==='auto' ? (remoteChanged && localChanged) : false;
+        if(conflict){
+          busy = null; cancelBtn.hidden = true;
+          setStatus('Choose which sheet to keep.', 'Choose a sheet');
+          action = await askConflict(mode, firstTime, remote);
+          if(action==='cancel'){
+            if(mode==='auto') stopAuto('Auto-sync is off, and nothing was changed. Turn it back on, or use Save or Load, when you’re ready.');
+            else setStatus('Nothing was changed.', sync.auto ? 'Not synced' : 'Sync off');
+            return;
+          }
+          busy = ctl; cancelBtn.hidden = false;
+        }else if(mode==='push' || mode==='force') action = 'local';
+        else if(mode==='pull' || remoteChanged) action = 'remote';
+        else action = localChanged ? 'local' : 'none';
+      }
+      if(action==='remote'){ applyRemote(remote); setStatus('Loaded the sheet saved '+when(remote.savedAt)+'.', okBadge()); }
+      else if(action==='local'){ await pushRemote(ctl.signal); setStatus('Saved to GitHub at '+now()+'.', okBadge()); }
+      else setStatus('Up to date at '+now()+'.', okBadge());
+    }catch(err){
+      if(!(err && err.name==='AbortError')) setStatus(syncError(err), 'Sync problem');
+    }finally{
+      if(busy===ctl) busy = null;
+      if(!busy) cancelBtn.hidden = true;
+      if(again){ again = false; scheduleSync(); }
+    }
+  }
+
+  // Called by save(): sync a few seconds after the last change
+  function scheduleSync(){
+    if(!autoOn() || asking) return;
+    clearTimeout(timer);
+    if(!dirty()) return;
+    setStatus('Saving to GitHub in a moment…', 'Saving…');
+    timer = setTimeout(()=>reconcile('auto'), 3000);
+  }
+
+  // Loading a save file or code while auto-sync is on would replace the GitHub sheet too, so ask first
+  async function loadLocal(text, title, detail){
+    const loaded = parseSave(text);  // throws if it isn't a save from this sheet
+    let choice = 'load';
+    if(autoOn()){
+      choice = await askDlg('Auto-sync is on', 'Loading this also replaces your sheet on GitHub, so every device gets it. To work only with save files on this device, load it and stop syncing.',
+        [['Loading', summary(loaded.state)], ['On this device now', summary(S)]],
+        [['cancel','Cancel'], ['local','Load and stop syncing'], ['sync','Load and sync', true]]);
+      if(choice==='cancel') return;
+      if(choice==='local') stopAuto('Auto-sync is off. You’re working with save files on this device, and GitHub keeps the last synced sheet.');
+    }
+    applyData(text);
+    log(title, detail, '');
+    if(choice==='sync'){ clearTimeout(timer); reconcile('force'); }
+  }
+
+  function kick(){
+    if(autoOn()) reconcile('auto');
+    else setStatus(sync.token ? 'Auto-sync is off. Use Save or Load, or turn it back on.' : '', sync.token ? 'Sync off' : '');
+  }
+  function startSync(){ kick(); }
+  tokEl.addEventListener('change', ()=>{ readFields(); kick(); });
+  gistEl.addEventListener('change', ()=>{ readFields(); kick(); });
+  autoBtn.addEventListener('click', ()=>{
+    readFields();
+    if(sync.auto){ stopAuto(); return; }
+    sync.auto = true; storeSync();
+    if(sync.token) reconcile('auto'); else setStatus('Paste your access token to start syncing.', '');
+  });
+  cancelBtn.addEventListener('click', ()=>{
+    if(busyMode==='auto') stopAuto('Cancelled. Auto-sync is off, and your sheet stays as it is on this device.');
+    else{ if(busy) busy.abort(); setStatus('Cancelled.', okBadge()); }
+  });
   document.getElementById('ghSave').addEventListener('click', ()=>{
-    saveSync();
-    if(!sync.token){ statEl.textContent = 'Add an access token first.'; return; }
-    statEl.textContent = 'Saving…';
-    const files = {'warlock-sheet.json': {content: exportData()}};
-    const req = sync.gist
-      ? gh('/gists/'+sync.gist, {method:'PATCH', body: JSON.stringify({files})})
-      : gh('/gists', {method:'POST', body: JSON.stringify({description:'Warlock character sheet', public:false, files})});
-    req.then(g=>{ gistEl.value = g.id; saveSync(); statEl.textContent = 'Saved to GitHub at '+now()+'.'; })
-       .catch(err=>{ statEl.textContent = syncError(err); });
+    readFields();
+    if(!sync.token){ setStatus('Add an access token first.'); return; }
+    clearTimeout(timer); reconcile('push');
   });
   document.getElementById('ghLoad').addEventListener('click', ()=>{
-    saveSync();
-    if(!sync.token || !sync.gist){ statEl.textContent = 'Add your access token and gist ID first.'; return; }
-    statEl.textContent = 'Loading…';
-    gh('/gists/'+sync.gist)
-      .then(g=>{
-        const f = g.files && g.files['warlock-sheet.json'];
-        if(!f) throw new Error('nofile');
-        return f.truncated ? fetch(f.raw_url).then(r=>r.text()) : f.content;
-      })
-      .then(t=>{ applyData(t); statEl.textContent = 'Loaded from GitHub at '+now()+'.'; log('Loaded from GitHub', 'Your sheet now matches the saved copy.', ''); })
-      .catch(err=>{ statEl.textContent = syncError(err); });
+    readFields();
+    if(!sync.token){ setStatus('Add an access token first.'); return; }
+    clearTimeout(timer); reconcile('pull');
   });
+  badge.addEventListener('click', ()=>document.getElementById('syncH').scrollIntoView({behavior:'smooth', block:'start'}));
+  // Save before the page goes to the background, and pick up other devices' changes when it comes back
+  document.addEventListener('visibilitychange', ()=>{
+    if(!autoOn()) return;
+    if(document.visibilityState==='hidden'){ if(dirty()){ clearTimeout(timer); reconcile('auto'); } }
+    else if(Date.now() - lastCheck > 15000) reconcile('auto');
+  });
+  window.addEventListener('online', ()=>{ if(autoOn()) reconcile('auto'); });
 
   // Undo the last result, reverting only what that action changed
   function undo(){
-    if(!history.length) return;
+    if(!history.length || history[0].locked) return;
     const id = history[0].id;
     const group = history.filter(h=>h.id===id);
     const before = group[group.length-1].before;
@@ -1069,6 +1294,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   buildStatic();
   renderSpells();
   render();
+  startSync();
 })();
 </script>
 </body>

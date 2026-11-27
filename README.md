@@ -8,11 +8,36 @@ Everything is in one file, `index.html`: the HTML, CSS and JavaScript. There's n
 
 ## Where your character is saved
 
-The sheet saves to the browser you're using (localStorage, under the key `goo-warlock-sheet-v1`). Each browser and device has its own copy. To move a character between devices, use the **Save and load** panel:
+The sheet always saves to the browser you're using (localStorage, under the key `goo-warlock-sheet-v1`). To see the same character on every device, turn on GitHub sync. To move it by hand, use the save files.
 
-- **Download save file** and **Load save file**: a `.json` file you carry over yourself.
+### GitHub sync (every device, automatic)
+
+The sheet keeps a copy in a secret gist on your GitHub account, in a file named `warlock-sheet.json`.
+
+1. Create a token once. On github.com, go to **Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token**. Give it an expiry date, and under **Account permissions** set **Gists** to **Read and write**. It needs nothing else.
+2. On each device, paste the token into **Access token** in the **Save and load** panel. The browser remembers it, along with the gist ID, so you do this once per device. The first device creates the gist, and the others find it by themselves.
+
+With **Sync automatically** on, the sheet:
+
+- loads the latest copy when you open it or switch back to it;
+- saves to GitHub a few seconds after each change;
+- asks which sheet to keep if this device and GitHub have both changed, so one device never silently overwrites another.
+
+The badge next to **Switch light or dark** shows the sync state.
+
+Things to know:
+
+- A "secret" gist is unlisted, not private: anyone with its link can read it.
+- The token can read and edit all your gists, so keep it to yourself. Never put it in `index.html` or the repo.
+- When the token expires, the sheet says so. Create a new token and paste it on each device.
+- A private or incognito window forgets the token when it closes. Safari can also clear a site's saved data if you haven't opened it for a while. Your character is still safe in the gist; paste the token again.
+
+### Working with save files instead
+
+- **Download save file** and **Load save file**: a `.json` file you keep on your PC or in a cloud drive.
 - **Save code**: the same data as text to copy and paste.
-- **GitHub sync**: keeps the sheet in a secret gist on your GitHub account. Every device needs the same access token and gist ID.
+
+If you load a file or code while auto-sync is on, the sheet asks first. **Load and stop syncing** keeps everything on this device, and GitHub keeps the last synced sheet. **Load and sync** replaces the GitHub copy everywhere. You can also turn **Sync automatically** off at any time. Nothing is sent to GitHub until you turn it back on or press **Save to GitHub**.
 
 Updating the page doesn't touch your saved character. If you change the code, keep the storage key `goo-warlock-sheet-v1` the same, or the sheet will start blank.
 
