@@ -1,0 +1,4 @@
+# Windows adds these next to files downloaded from the browser
+*:Zone.Identifier
+# Exported save files hold your character's state; keep them out of the public repo
+warlock-sheet-*.json

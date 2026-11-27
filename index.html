@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Great Old One Warlock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9ECE6; --surface:#F6F7F3; --surface-2:#DFE5DF; --ink:#1F2B2D; --muted:#566565;
+  --line:#C6CFC9; --accent:#5B3F8C; --accent-ink:#FFFFFF; --sea:#2C7368; --blood:#A3373A;
+  --pip-open:#5B3F8C; --pip-closed:#9AA6A2;
+  --dt-force:#3E5DB0; --dt-necrotic:#4D6B3C; --dt-psychic:#B0307A; --dt-cold:#237E92; --dt-acid:#8A7A00; --dt-fire:#B5481C; --dt-radiant:#A0651A;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#172124; --surface:#1F2C30; --surface-2:#26363B; --ink:#DCE4DE; --muted:#93A3A0;
+    --line:#33454A; --accent:#B79BE6; --accent-ink:#1A1426; --sea:#6FC1B3; --blood:#E58A85;
+    --pip-open:#B79BE6; --pip-closed:#4F6267;
+    --dt-force:#9DB5F5; --dt-necrotic:#9CC47F; --dt-psychic:#F08AC4; --dt-cold:#77CFE0; --dt-acid:#D9C450; --dt-fire:#F2925E; --dt-radiant:#F3C46B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#172124; --surface:#1F2C30; --surface-2:#26363B; --ink:#DCE4DE; --muted:#93A3A0;
+  --line:#33454A; --accent:#B79BE6; --accent-ink:#1A1426; --sea:#6FC1B3; --blood:#E58A85;
+  --pip-open:#B79BE6; --pip-closed:#4F6267;
+  --dt-force:#9DB5F5; --dt-necrotic:#9CC47F; --dt-psychic:#F08AC4; --dt-cold:#77CFE0; --dt-acid:#D9C450; --dt-fire:#F2925E; --dt-radiant:#F3C46B;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Alegreya Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size:16px; line-height:1.45;
+  padding-bottom:120px;
+}
+h1,h2,h3{font-family:"Alegreya", Georgia, "Times New Roman", serif; font-weight:700; margin:0}
+h1{font-size:2rem; line-height:1.1}
+h2{font-size:1.3rem; margin-bottom:.6rem}
+h3{font-size:1.05rem; margin:1rem 0 .4rem; color:var(--muted)}
+button{font:inherit; color:inherit; cursor:pointer}
+button:focus-visible, input:focus-visible, summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.wrap{max-width:1180px; margin:0 auto; padding:1.25rem 1rem}
+
+/* Header */
+.top{display:grid; gap:1rem; grid-template-columns:1fr; align-items:end; margin-bottom:1rem}
+@media (min-width:820px){ .top{grid-template-columns:1fr auto} }
+.name{
+  font-family:"Alegreya", Georgia, serif; font-size:2rem; font-weight:700; line-height:1.1;
+  background:transparent; border:0; border-bottom:1px dashed var(--line); color:var(--ink);
+  width:100%; max-width:20ch; padding:0 0 .15rem;
+}
+.name::placeholder{color:var(--muted)}
+.subtitle{color:var(--muted); margin-top:.3rem}
+.theme-btn{background:none; border:1px solid var(--line); border-radius:6px; padding:.3rem .6rem; color:var(--muted)}
+
+/* Vitals */
+.vitals{display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:.5rem; margin-bottom:1rem}
+.stat{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:.5rem .6rem; text-align:center}
+.stat b{display:block; font-family:"Alegreya", Georgia, serif; font-size:1.6rem; line-height:1.1}
+.stat span{color:var(--muted); font-size:.85rem}
+
+.hp{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:.75rem; display:grid; gap:.5rem; min-width:260px}
+.hp-row{display:flex; align-items:baseline; gap:.75rem; flex-wrap:wrap}
+.hp-now{font-family:"Alegreya", Georgia, serif; font-size:2.4rem; font-weight:700; line-height:1}
+.hp-now.low{color:var(--blood)}
+.hp-max{color:var(--muted)}
+.temp{color:var(--sea); font-weight:700}
+.hp-bar{height:6px; background:var(--surface-2); border-radius:3px; overflow:hidden}
+.hp-bar i{display:block; height:100%; background:var(--sea); transition:width .25s}
+.hp-ctrl{display:flex; gap:.4rem; flex-wrap:wrap}
+.hp-ctrl input{width:5rem; padding:.35rem .45rem; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit}
+
+/* Buttons */
+.btn{background:var(--surface-2); border:1px solid var(--line); border-radius:6px; padding:.35rem .7rem; font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.btn.small{padding:.2rem .55rem; font-size:.9rem}
+.btn[disabled]{opacity:.45; cursor:not-allowed}
+
+/* Main grid */
+.grid{display:grid; gap:1rem; grid-template-columns:1fr}
+@media (min-width:900px){ .grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)} }
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:1rem}
+.stack{display:grid; gap:1rem; align-content:start}
+
+/* Attack block */
+.toggles{display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.75rem}
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden}
+.seg button{background:transparent; border:0; padding:.3rem .65rem}
+.seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+.toggle{border:1px solid var(--line); border-radius:6px; background:transparent; padding:.3rem .65rem}
+.toggle[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.eb{display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:.75rem; border:1px solid var(--line); border-radius:8px; background:var(--bg)}
+.eb p{margin:.15rem 0 0; color:var(--muted); font-size:.92rem}
+.quick{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.5rem; margin-top:.6rem}
+.quick button{text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.5rem .65rem}
+.quick button:hover{border-color:var(--accent)}
+.quick small{display:block; color:var(--muted)}
+
+/* Concentration */
+.conc{display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; margin-top:.75rem; padding:.6rem .75rem; border-radius:8px; border:1px dashed var(--line)}
+.conc.on{border-style:solid; border-color:var(--accent)}
+.conc strong{font-family:"Alegreya", Georgia, serif}
+
+/* Resources with eye pips */
+.res{display:grid; gap:.55rem}
+.res-row{display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap}
+.res-row .label{min-width:0}
+.res-row .label small{display:block; color:var(--muted); font-size:.85rem}
+.pips{display:flex; gap:.3rem; align-items:center; flex-wrap:wrap}
+.pip{width:38px; height:26px; border:0; background:transparent; padding:0; display:grid; place-items:center; border-radius:6px}
+.pip svg{width:34px; height:22px; transition:transform .2s}
+.pip.open{color:var(--pip-open)}
+.pip.closed{color:var(--pip-closed)}
+.pip:active svg{transform:scale(.9)}
+.pip[disabled]{opacity:.35; cursor:not-allowed}
+.latest.warned, .history li.warned{border-left:4px solid var(--blood); background:color-mix(in srgb, var(--blood) 12%, transparent); padding-left:.6rem; border-radius:4px}
+.pip[disabled]:active svg{transform:none}
+.rests{display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.75rem}
+
+/* Saves & skills */
+.saves{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem}
+.chk{display:flex; justify-content:space-between; align-items:center; gap:.5rem; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:.35rem .55rem; text-align:left; width:100%}
+.chk:hover{border-color:var(--accent)}
+.chk .mod{font-weight:700; font-variant-numeric:tabular-nums}
+.chk.prof .nm::after{content:""; display:inline-block; width:.45rem; height:.45rem; border-radius:50%; background:var(--accent); margin-left:.4rem; vertical-align:middle}
+.skills{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem}
+@media (max-width:420px){ .saves{grid-template-columns:repeat(2,minmax(0,1fr))} .skills{grid-template-columns:1fr} }
+.note{color:var(--muted); font-size:.88rem; margin:.5rem 0 0}
+
+/* Spells */
+.spell-group + .spell-group{margin-top:.25rem}
+.spell{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .75rem; padding:.6rem 0; border-top:1px solid var(--line)}
+.spell:first-of-type{border-top:0}
+.spell .head{display:flex; align-items:baseline; gap:.45rem; flex-wrap:wrap}
+.spell .head strong{font-family:"Alegreya", Georgia, serif; font-size:1.05rem}
+.tag{font-size:.78rem; border:1px solid var(--line); border-radius:4px; padding:0 .35rem; color:var(--muted)}
+.tag.conc{border-color:var(--accent); color:var(--accent)}
+.tag.src{border-style:dashed}
+.spell .meta{color:var(--muted); font-size:.9rem}
+.spell .fx{grid-column:1 / -1; font-size:.94rem}
+.spell .act{grid-row:1 / span 2; grid-column:2; align-self:start}
+@media (min-width:700px){
+  .spell{grid-template-columns:minmax(180px,1.1fr) minmax(110px,.6fr) minmax(0,2fr) auto; align-items:start}
+  .spell .fx{grid-column:auto}
+  .spell .act{grid-row:auto; grid-column:auto}
+}
+
+details.features summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; font-weight:700; font-size:1.1rem}
+details.features ul{margin:.6rem 0 0; padding-left:1.1rem}
+details.features li{margin:.25rem 0}
+
+/* Roll log */
+.log{
+  position:fixed; left:0; right:0; bottom:0; z-index:20;
+  background:var(--surface); border-top:1px solid var(--line);
+  padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom,0px));
+  box-shadow:0 -6px 18px rgba(0,0,0,.12);
+}
+.log-inner{max-width:1180px; margin:0 auto; display:flex; gap:1rem; align-items:center}
+.latest{flex:1; min-width:0}
+.latest .title{font-family:"Alegreya", Georgia, serif; font-weight:700}
+.latest .detail{color:var(--muted); font-size:.92rem; overflow-wrap:anywhere}
+.latest .total{font-family:"Alegreya", Georgia, serif; font-weight:700; font-size:1.7rem; color:var(--accent)}
+.latest.flash{animation:flash .45s ease-out}
+.beams{display:grid; gap:.1rem; margin-top:.15rem}
+.beam{display:grid; grid-template-columns:3.6rem minmax(7.5rem,auto) 1fr; gap:.6rem; align-items:baseline}
+.beam .lbl{color:var(--muted); font-size:.9rem}
+.beam b{font-family:"Alegreya", Georgia, serif; font-size:1.35rem; font-variant-numeric:tabular-nums}
+.beam small{color:var(--muted); font-size:.85rem; margin-left:.35rem}
+.beam .dmg b{color:var(--accent)}
+.beam.crit .hit b{color:var(--accent)}
+.beam.miss{opacity:.55}
+.beam.miss .dmg b{color:inherit}
+.history .beam b{font-size:1.1rem}
+.dt{font-weight:700}
+.dt-force{color:var(--dt-force)}
+.dt-necrotic{color:var(--dt-necrotic)}
+.dt-psychic{color:var(--dt-psychic)}
+.dt-cold{color:var(--dt-cold)}
+.dt-acid{color:var(--dt-acid)}
+.dt-fire{color:var(--dt-fire)}
+.spell-link{color:inherit; text-decoration:underline; text-decoration-style:dotted; text-decoration-color:var(--muted); text-underline-offset:3px}
+.spell-link:hover{text-decoration-style:solid; text-decoration-color:var(--accent)}
+.dt-radiant{color:var(--dt-radiant)}
+dialog{border:1px solid var(--line); border-radius:12px; background:var(--surface); color:var(--ink); width:calc(100% - 2rem); max-width:560px; padding:1.25rem; max-height:calc(100% - 2rem - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.book-picks{display:grid; gap:.7rem}
+.book-picks select{width:100%; padding:.45rem; font:inherit; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px}
+.book-picks small{display:block; color:var(--muted); margin-top:.25rem}
+.err{color:var(--blood); min-height:1.2em; margin:.6rem 0 0}
+.sync-fields{display:grid; gap:.5rem}
+.sync-fields label{display:grid; gap:.2rem; font-size:.9rem; color:var(--muted)}
+.sync-fields input, #codeText{width:100%; padding:.45rem; font:inherit; background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px}
+#codeText{font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.8rem; resize:vertical}
+@keyframes flash{from{background:color-mix(in srgb, var(--accent) 18%, transparent)} to{background:transparent}}
+.history{position:fixed; left:0; right:0; bottom:0; z-index:19; max-height:55vh; overflow:auto; background:var(--surface); border-top:1px solid var(--line); padding:1rem 1rem 140px; display:none}
+.history.show{display:block}
+.history ol{max-width:1180px; margin:0 auto; padding:0; list-style:none}
+.history li{padding:.45rem 0; border-bottom:1px solid var(--line)}
+.history li span{color:var(--muted); font-size:.9rem; display:block}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important; animation:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <input class="name" id="name" placeholder="Character name" aria-label="Character name">
+      <div class="subtitle">Human warlock 5, Great Old One, Pact of the Tome. Raven familiar.</div>
+      <div style="margin-top:.6rem"><button class="theme-btn" id="themeBtn" type="button">Switch light or dark</button></div>
+    </div>
+    <section class="hp" aria-label="Hit points">
+      <div class="hp-row">
+        <span class="hp-now" id="hpNow">43</span>
+        <span class="hp-max">of 43 hit points</span>
+        <span class="temp" id="tempHp"></span>
+      </div>
+      <div class="hp-bar"><i id="hpBar" style="width:100%"></i></div>
+      <div class="hp-ctrl">
+        <input type="number" id="hpAmt" min="0" inputmode="numeric" placeholder="Amount" aria-label="Amount">
+        <button class="btn" id="dmgBtn" type="button">Take damage</button>
+        <button class="btn" id="healBtn" type="button">Heal</button>
+        <button class="btn" id="tempBtn" type="button">Set temp HP</button>
+      </div>
+    </section>
+  </header>
+
+  <section class="vitals" aria-label="Core numbers">
+    <div class="stat"><b>14</b><span>Armor class</span></div>
+    <div class="stat"><b>+5</b><span>Initiative</span></div>
+    <div class="stat"><b>30 ft</b><span>Speed</span></div>
+    <div class="stat"><b>15</b><span>Spell save DC</span></div>
+    <div class="stat"><b>+7</b><span>Spell attack</span></div>
+    <div class="stat"><b>+3</b><span>Proficiency</span></div>
+    <div class="stat"><b>9</b><span>Passive Perception</span></div>
+  </section>
+
+  <div class="grid">
+    <div class="stack">
+
+      <section class="panel" aria-labelledby="atkH">
+        <h2 id="atkH">Attacks</h2>
+        <div class="toggles">
+          <div class="seg" role="group" aria-label="Roll mode">
+            <button type="button" data-adv="dis">Disadvantage</button>
+            <button type="button" data-adv="normal">Normal</button>
+            <button type="button" data-adv="adv">Advantage</button>
+          </div>
+          <button class="toggle" type="button" id="hexToggle" aria-pressed="false">Hex on target</button>
+          <button class="btn" type="button" id="initBtn">Roll initiative</button>
+        </div>
+        <div class="eb">
+          <div>
+            <strong style="font-family:Alegreya, Georgia, serif; font-size:1.15rem">Eldritch Blast</strong>
+            <p>2 beams, +7 to hit, 1d10 + 4 force each. Each hit can push 10 ft. 120 ft range.</p>
+          </div>
+          <button class="btn primary" type="button" id="ebBtn">Fire both beams</button>
+        </div>
+        <div class="quick">
+          <button type="button" data-quick="sliver"><b>Mind Sliver</b><small>Int save. 2d6 psychic, −1d4 to next save</small></button>
+          <button type="button" data-quick="whispers"><b>Dissonant Whispers</b><small>Uses a slot. Wis save. 5d6 psychic</small></button>
+          <button type="button" data-quick="phantasm"><b>Phantasmal Force tick</b><small>2d8 psychic on your turn</small></button>
+          <button type="button" data-quick="hunger"><b>Hunger of Hadar tick</b><small>2d6 cold, 2d6 acid on a failed Dex save</small></button>
+        </div>
+        <div class="conc" id="concBox">
+          <div>Concentrating on: <strong id="concName">nothing</strong></div>
+          <div style="display:flex; gap:.4rem; flex-wrap:wrap">
+            <button class="btn small" type="button" id="concSaveBtn">Concentration save</button>
+            <button class="btn small" type="button" id="concEndBtn">End</button>
+          </div>
+        </div>
+        <p class="note">Taking damage while concentrating rolls the save for you, with advantage from Eldritch Mind.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="spellH">
+        <h2 id="spellH">Spells</h2>
+        <p class="note" style="margin-top:0">Every leveled spell is cast with a 3rd-level slot. 🤫 means you can cast it silently. Casting marks a slot as used.</p>
+        <div class="seg spell-tabs" role="group" aria-label="Spell list" style="margin:.25rem 0 .25rem">
+          <button type="button" data-tab="leveled">Spells</button>
+          <button type="button" data-tab="cantrips">Cantrips and rituals</button>
+        </div>
+        <button class="btn small" type="button" id="bookBtn" style="margin-left:.4rem">Open Book of Shadows</button>
+        <div id="spellList"></div>
+      </section>
+
+    </div>
+
+    <div class="stack">
+
+      <section class="panel" aria-labelledby="resH">
+        <h2 id="resH">Resources</h2>
+        <div class="res" id="resList"></div>
+        <div class="rests">
+          <button class="btn" type="button" id="shortBtn">Short rest</button>
+          <button class="btn primary" type="button" id="longBtn">Long rest</button>
+        </div>
+        <p class="note">Open eyes are available. Tap an eye to mark it used or unused.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="saveH">
+        <h2 id="saveH">Saving throws</h2>
+        <div class="saves" id="saveList"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="skillH">
+        <h2 id="skillH">Skills</h2>
+        <div class="skills" id="skillList"></div>
+        <p class="note">Tap a skill or save to roll it. A dot marks proficiency.</p>
+      </section>
+
+      <section class="panel">
+        <details class="features">
+          <summary>Feats and features</summary>
+          <ul>
+            <li><b>Awakened Mind.</b> Bonus action: telepathy with one creature within 30 ft for 5 minutes, up to 4 miles apart.</li>
+            <li><b>Psychic Spells.</b> Turn warlock spell damage into psychic. Cast enchantment and illusion warlock spells with no verbal or somatic components.</li>
+            <li><b>Eldritch Mind.</b> Advantage on concentration saves.</li>
+            <li><b>One with Shadows.</b> In dim light or darkness, cast Invisibility on yourself without a slot.</li>
+            <li><b>Pact of the Tome.</b> Pick 3 cantrips and 2 rituals from any class whenever the book appears after a rest.</li>
+            <li><b>Lucky.</b> 3 luck points: gain advantage on a d20 test, or give disadvantage to an attack against you.</li>
+            <li><b>Alert.</b> +3 to initiative. Swap initiative with a willing ally after rolling.</li>
+            <li><b>Fey Touched.</b> Misty Step and Command, each free once per long rest.</li>
+            <li><b>Resourceful.</b> Heroic Inspiration after every long rest.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="panel" aria-labelledby="syncH">
+        <h2 id="syncH">Save and load</h2>
+        <div class="rests" style="margin-top:0">
+          <button class="btn" type="button" id="exportBtn">Download save file</button>
+          <button class="btn" type="button" id="importBtn">Load save file</button>
+          <button class="btn" type="button" id="codeBtn">Save code</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <h3>GitHub sync</h3>
+        <p class="note" style="margin-top:0">Keeps your sheet in a secret gist on your GitHub account. Any device with the same token and gist ID loads the same sheet. Works on GitHub Pages, not inside the Claude preview.</p>
+        <div class="sync-fields">
+          <label>Access token<input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_…"></label>
+          <label>Gist ID<input type="text" id="ghGist" autocomplete="off" placeholder="Filled in after the first save"></label>
+        </div>
+        <div class="rests">
+          <button class="btn primary" type="button" id="ghSave">Save to GitHub</button>
+          <button class="btn" type="button" id="ghLoad">Load from GitHub</button>
+        </div>
+        <p class="note" id="syncStatus" role="status"></p>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<dialog id="codeDlg" aria-labelledby="codeH">
+  <h2 id="codeH">Save code</h2>
+  <p class="note" style="margin-top:0">Copy this code to keep your sheet, or paste a code here to load one.</p>
+  <textarea id="codeText" rows="8" spellcheck="false" aria-label="Save code"></textarea>
+  <p class="err" id="codeErr" role="alert"></p>
+  <div class="rests">
+    <button class="btn" type="button" id="codeClose">Close</button>
+    <button class="btn" type="button" id="codeCopy">Copy code</button>
+    <button class="btn primary" type="button" id="codeLoad">Load this code</button>
+  </div>
+</dialog>
+
+<dialog id="bookDlg" aria-labelledby="bookH">
+  <h2 id="bookH">Book of Shadows</h2>
+  <p class="note" style="margin-top:0">Change these when you finish a short or long rest. Tome spells count as warlock spells, so 🤫 enchantments and illusions are silent.</p>
+  <h3>Cantrips (3)</h3>
+  <div class="book-picks" id="bookC"></div>
+  <h3>Rituals (2)</h3>
+  <div class="book-picks" id="bookR"></div>
+  <p class="err" id="bookErr" role="alert"></p>
+  <div class="rests">
+    <button class="btn" type="button" id="bookCancel">Cancel</button>
+    <button class="btn primary" type="button" id="bookSave">Save book</button>
+  </div>
+</dialog>
+
+<div class="history" id="history" aria-label="Roll history"><ol id="historyList"></ol></div>
+<div class="log" role="status" aria-live="polite">
+  <div class="log-inner">
+    <div class="latest" id="latest">
+      <div class="title">Ready</div>
+      <div class="detail">Tap any attack, save or skill to roll.</div>
+    </div>
+    <div class="total" id="latestTotal"></div>
+    <button class="btn small" type="button" id="undoBtn" disabled>Undo</button>
+    <button class="btn small" type="button" id="histBtn">History</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const MAX_HP = 43, PB = 3, CON = 3;
+  const MOD = {str:-1, dex:2, con:3, int:-1, wis:-1, cha:4};
+  const SAVE_PROF = {wis:true, cha:true};
+  const ABIL_NAME = {str:'Strength', dex:'Dexterity', con:'Constitution', int:'Intelligence', wis:'Wisdom', cha:'Charisma'};
+  const SKILLS = [
+    ['Acrobatics','dex'],['Animal Handling','wis'],['Arcana','int',1],['Athletics','str'],
+    ['Deception','cha',1],['History','int'],['Insight','wis'],['Intimidation','cha',1],
+    ['Investigation','int'],['Medicine','wis'],['Nature','int'],['Perception','wis'],
+    ['Performance','cha'],['Persuasion','cha',1],['Religion','int'],['Sleight of Hand','dex'],
+    ['Stealth','dex',1],['Survival','wis']
+  ];
+
+  // cast: 'slot' uses a pact slot, 'free' costs nothing, 'misty'/'command' use a Fey Touched free cast first, 'eb' fires Eldritch Blast, 'ritual' is reference only
+  const SPELLS = [
+    {g:'Cantrips', n:'Eldritch Blast', save:'Attack roll', dur:'Instant', fx:'2 beams, 1d10 + 4 force each. Each hit can push 10 ft. 120 ft.', cast:'eb'},
+    {g:'Cantrips', n:'Mind Sliver', save:'Int', dur:'Instant', fx:'2d6 psychic. On a fail, the target subtracts 1d4 from its next save before the end of your next turn. 60 ft.', silent:1, cast:'free', dice:[2,6,'psychic']},
+    {g:'Cantrips', n:'Prestidigitation', save:'None', dur:'Up to 1 hour', fx:'Minor magic tricks: light or snuff a small flame, clean, warm, flavor, mark a surface. 10 ft.', cast:'free'},
+    {g:'Cantrips', n:'Guidance', src:'Tome', save:'None', dur:'1 minute', conc:1, fx:'An ally adds 1d4 to checks with one chosen skill.', cast:'free'},
+    {g:'Cantrips', n:'Light', src:'Tome', save:'None', dur:'1 hour', fx:'An object you touch sheds bright light in a 20-ft radius.', cast:'free'},
+    {g:'Cantrips', n:'Minor Illusion', src:'Tome', save:'Int to see through', dur:'1 minute', silent:1, fx:'A sound, or an image of an object up to a 5-ft cube. 30 ft.', cast:'free'},
+
+    {g:'1st level', n:'Hex', save:'None', dur:'Up to 8 hours', conc:1, silent:1, fx:'Bonus action. +1d6 necrotic on each hit, and disadvantage on checks with one ability. Move it when the target drops. 90 ft.', cast:'slot', hex:1},
+    {g:'1st level', n:'Charm Person', save:'Wis, advantage if fighting', dur:'1 hour', silent:1, fx:'3 humanoids are friendly toward you. They know afterward. 30 ft.', cast:'slot'},
+    {g:'1st level', n:'Command', src:'Fey Touched', save:'Wis', dur:'Their next turn', fx:'3 creatures approach, drop, flee, grovel or halt. 60 ft.', cast:'command'},
+    {g:'1st level', n:'Dissonant Whispers', src:'Patron', save:'Wis, half damage', dur:'Instant', silent:1, fx:'5d6 psychic. On a fail it uses its reaction to move away, giving your allies attacks of opportunity. 60 ft.', cast:'slot', dice:[5,6,'psychic']},
+    {g:'1st level', n:'Tasha’s Hideous Laughter', src:'Patron', save:'Wis', dur:'1 minute', conc:1, silent:1, fx:'3 creatures fall prone and are incapacitated. Repeat save each turn and when damaged. 30 ft.', cast:'slot'},
+
+    {g:'2nd level', n:'Hold Person', save:'Wis, each turn', dur:'1 minute', conc:1, silent:1, fx:'2 humanoids within 30 ft of each other are paralyzed. Melee hits are critical hits. 60 ft.', cast:'slot'},
+    {g:'2nd level', n:'Suggestion', save:'Wis', dur:'Up to 8 hours', conc:1, silent:1, fx:'1 creature follows a reasonable suggestion of up to 25 words. Ends if you or your allies damage it. 30 ft.', cast:'slot'},
+    {g:'2nd level', n:'Phantasmal Force', src:'Patron', save:'Int', dur:'1 minute', conc:1, silent:1, fx:'An illusion only the target perceives, up to a 10-ft cube. 2d8 psychic per turn if it’s a hazard. Ends early only through Study. 60 ft.', cast:'slot'},
+    {g:'2nd level', n:'Detect Thoughts', src:'Patron', save:'Wis to probe deeper', dur:'1 minute', conc:1, fx:'Read surface thoughts nearby, then probe one mind deeper.', cast:'slot'},
+    {g:'2nd level', n:'Misty Step', src:'Fey Touched', save:'None', dur:'Instant', fx:'Bonus action. Teleport up to 30 ft to a space you can see.', cast:'misty'},
+
+    {g:'3rd level', n:'Hypnotic Pattern', save:'Wis', dur:'1 minute', conc:1, silent:1, fx:'Creatures in a 30-ft cube are charmed and incapacitated, with speed 0. Damage or an ally’s action wakes one. 120 ft.', cast:'slot'},
+    {g:'3rd level', n:'Hunger of Hadar', src:'Patron', save:'Dex', dur:'1 minute', conc:1, fx:'20-ft sphere of darkness that blinds those inside. 2d6 cold at the start of their turns, 2d6 acid at the end on a failed save. 150 ft.', cast:'slot'},
+    {g:'3rd level', n:'Clairvoyance', src:'Patron', save:'None', dur:'10 minutes', conc:1, fx:'Invisible sensor to see or hear a place up to 1 mile away. Takes 10 minutes to cast.', cast:'slot'},
+    {g:'3rd level', n:'Counterspell', save:'Con, enemy caster', dur:'Instant', fx:'Reaction. On a fail the spell does nothing, and the caster keeps its slot. 60 ft.', cast:'slot'},
+
+    {g:'Rituals', n:'Detect Magic', src:'Tome', save:'None', dur:'10 minutes', conc:1, fx:'Sense magic within 30 ft and learn its school. 10 minutes longer as a ritual.', cast:'free'},
+    {g:'Rituals', n:'Find Familiar', src:'Tome, cast once', save:'None', dur:'Until it dies', fx:'Your raven familiar. Recast to change its form. Uses 10 gp of incense each time.', cast:'ritual'}
+  ];
+
+  // Leveled spells are shown by how often you reach for them, not by level
+  const PLAN = [
+    ['Go-to in combat', ['Hypnotic Pattern','Hunger of Hadar','Hex','Hold Person','Phantasmal Force','Dissonant Whispers','Tasha’s Hideous Laughter']],
+    ['Free casts and reactions', ['Misty Step','Command','Counterspell']],
+    ['Social and utility', ['Suggestion','Charm Person','Detect Thoughts','Clairvoyance']]
+  ];
+  // Book of Shadows options
+  const TOME_CANTRIPS = [
+    {n:'Guidance', save:'None', dur:'1 minute', conc:1, fx:'An ally adds 1d4 to checks with one chosen skill.', cast:'free'},
+    {n:'Light', save:'None', dur:'1 hour', fx:'An object you touch sheds bright light in a 20-ft radius.', cast:'free'},
+    {n:'Minor Illusion', save:'Int to see through', dur:'1 minute', silent:1, fx:'A sound, or an image of an object up to a 5-ft cube. 30 ft.', cast:'free'},
+    {n:'Message', save:'None', dur:'1 round', fx:'Whisper a message to a creature, which can whisper back. 120 ft.', cast:'free'},
+    {n:'Mage Hand', save:'None', dur:'1 minute', fx:'A spectral hand opens, moves or carries up to 10 lb. 30 ft.', cast:'free'},
+    {n:'Spare the Dying', save:'None', dur:'Instant', fx:'Stabilize a creature at 0 hit points. 30 ft at your level.', cast:'free'},
+    {n:'Friends', save:'Wis', dur:'1 minute', conc:1, silent:1, fx:'One humanoid you aren’t fighting is charmed. Ends if you attack, deal damage or force a save. It knows afterward. 10 ft.', cast:'free'},
+    {n:'Thaumaturgy', save:'None', dur:'Up to 1 minute', fx:'Booming voice, flickering flames, tremors, phantom sounds, slamming doors or strange eyes. 30 ft.', cast:'free'},
+    {n:'Elementalism', save:'None', dur:'Instant', fx:'A breeze that closes doors, dust or a written word, harmless embers, mist or a cup of water, or shape a little of an element for an hour. 30 ft.', cast:'free'},
+    {n:'Druidcraft', save:'None', dur:'Instant', fx:'Predict the weather, make a flower bloom, small nature effects, light or snuff a small fire. 30 ft.', cast:'free'},
+    {n:'Dancing Lights', save:'None', dur:'1 minute', conc:1, fx:'Up to four floating lights you move with a bonus action. 120 ft.', cast:'free'},
+    {n:'Mending', save:'None', dur:'Instant', fx:'Repair one break or tear in an object you touch.', cast:'free'},
+    {n:'Resistance', save:'None', dur:'1 minute', conc:1, fx:'An ally you touch reduces damage of one chosen type by 1d4, once per turn.', cast:'free'},
+    {n:'Blade Ward', save:'None', dur:'1 minute', conc:1, fx:'Attack rolls against you subtract 1d4. Self only.', cast:'free'},
+    {n:'Vicious Mockery', save:'Wis', dur:'Instant', silent:1, fx:'2d6 psychic, and on a fail the target has disadvantage on its next attack. 60 ft.', cast:'free', dice:[2,6,'psychic']},
+    {n:'Toll the Dead', save:'Wis', dur:'Instant', fx:'2d8 necrotic, or 2d12 if the target is missing hit points. 60 ft.', cast:'free', dice:[2,8,'necrotic']},
+    {n:'Sacred Flame', save:'Dex', dur:'Instant', fx:'2d8 radiant. Ignores cover. 60 ft.', cast:'free', dice:[2,8,'radiant']},
+    {n:'Starry Wisp', save:'Attack roll', dur:'Instant', fx:'2d8 radiant, and the target can’t be invisible until the end of your next turn. 60 ft.', cast:'free', dice:[2,8,'radiant'], attack:1}
+  ];
+  const TOME_RITUALS = [
+    {n:'Detect Magic', save:'None', dur:'10 minutes', conc:1, fx:'Sense magic within 30 ft and learn its school.', cast:'free'},
+    {n:'Find Familiar', save:'None', dur:'Until it dies', fx:'Your raven familiar. Recast to change its form. Uses 10 gp of incense each time.', cast:'ritual'},
+    {n:'Identify', save:'None', dur:'Instant', fx:'Learn a magic item’s properties, or the spells affecting a creature or object. Needs a 100 gp pearl.', cast:'free'},
+    {n:'Comprehend Languages', save:'None', dur:'1 hour', fx:'Understand any spoken or written language you hear or touch.', cast:'free'},
+    {n:'Alarm', save:'None', dur:'8 hours', fx:'A mental or audible alarm when a creature enters a warded area up to a 20-ft cube. 30 ft.', cast:'free'},
+    {n:'Speak with Animals', save:'None', dur:'10 minutes', fx:'Talk with beasts.', cast:'free'},
+    {n:'Tenser’s Floating Disk', save:'None', dur:'1 hour', fx:'A floating disk follows you and carries up to 500 lb. 30 ft.', cast:'free'},
+    {n:'Unseen Servant', save:'None', dur:'1 hour', fx:'An invisible force does simple tasks for you. 60 ft.', cast:'free'},
+    {n:'Detect Poison and Disease', save:'None', dur:'10 minutes', conc:1, fx:'Sense poisons, poisonous creatures and diseases within 30 ft.', cast:'free'},
+    {n:'Purify Food and Drink', save:'None', dur:'Instant', fx:'Remove poison and rot from food and drink in a 5-ft sphere. 10 ft.', cast:'free'},
+    {n:'Illusory Script', save:'None', dur:'10 days', silent:1, fx:'Write a message only creatures you choose can read.', cast:'free'}
+  ];
+  const isTome = s => s.src && s.src.indexOf('Tome')===0;
+  function orderedSpells(){
+    const t = S.tome || DEFAULT.tome;
+    const pick = (names, pool, g) => names.map(n=>pool.find(s=>s.n===n)).filter(Boolean)
+      .map(s=>Object.assign({}, s, {g, src: s.n==='Find Familiar' ? 'Tome, cast once' : 'Tome'}));
+    return [
+      ...SPELLS.filter(s=>s.g==='Cantrips' && !isTome(s)),
+      ...pick(t.c, TOME_CANTRIPS, 'Cantrips'),
+      ...PLAN.flatMap(([g,names])=>names.map(n=>SPELLS.find(s=>s.n===n)).filter(Boolean).map(s=>{ s.lvl = parseInt(s.g,10) || s.lvl; s.g = g; return s; })),
+      ...pick(t.r, TOME_RITUALS, 'Rituals')
+    ];
+  }
+
+  const KEY = 'goo-warlock-sheet-v1';
+  const DEFAULT = {name:'', hp:MAX_HP, temp:0, slots:[0,0], cunning:0, misty:0, command:0, luck:[0,0,0], insp:0, hd:[0,0,0,0,0], conc:'', adv:'normal', hex:false, tome:{c:['Guidance','Light','Minor Illusion'], r:['Detect Magic','Find Familiar']}};
+  let S = load();
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(raw){ return Object.assign({}, DEFAULT, JSON.parse(raw)); }
+    }catch(e){}
+    return JSON.parse(JSON.stringify(DEFAULT));
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+  // Dice
+  function rnd(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % n) + 1; }
+  function roll(c, d){ const r = []; for(let i=0;i<c;i++) r.push(rnd(d)); return r; }
+  const sum = a => a.reduce((x,y)=>x+y,0);
+  const sgn = n => (n>=0?'+':'−') + Math.abs(n);
+  function d20(mode){
+    const a = rnd(20);
+    if(mode==='normal') return {kept:a, text:String(a)};
+    const b = rnd(20);
+    const kept = mode==='adv' ? Math.max(a,b) : Math.min(a,b);
+    return {kept, text:a+' and '+b+', kept '+kept};
+  }
+
+  // Log
+  const history = [];
+  // Snapshot the sheet before every click so the last result can be undone
+  let preClick = null, clickId = 0;
+  document.addEventListener('click', ()=>{ preClick = JSON.parse(JSON.stringify(S)); clickId++; }, true);
+  document.addEventListener('click', ()=>{
+    history.forEach(h=>{ if(h.id===clickId && !h.after) h.after = JSON.parse(JSON.stringify(S)); });
+  });
+  function colorize(el, text){
+    el.textContent = '';
+    String(text).split(/\b(force|necrotic|psychic|cold|acid|fire|radiant)\b/).forEach((part,i)=>{
+      if(i%2){ const s = document.createElement('span'); s.className='dt dt-'+part; s.textContent = part; el.append(s); }
+      else if(part){ el.append(document.createTextNode(part)); }
+    });
+  }
+  function beamRows(rows){
+    const wrap = document.createElement('div'); wrap.className='beams';
+    rows.forEach(r=>{
+      const el = document.createElement('div');
+      el.className = 'beam'+(r.crit?' crit':'')+(r.miss?' miss':'');
+      const lbl = document.createElement('span'); lbl.className='lbl'; lbl.textContent = r.label;
+      const hit = document.createElement('span'); hit.className='hit';
+      const hb = document.createElement('b'); hb.textContent = r.hit;
+      const hs = document.createElement('small'); hs.textContent = 'to hit'+(r.crit?', critical':'')+' (d20 '+r.d20+')';
+      hit.append(hb, hs);
+      const dmg = document.createElement('span'); dmg.className='dmg';
+      const db = document.createElement('b'); db.textContent = r.miss ? 'Miss' : r.dmg;
+      const ds = document.createElement('small'); if(r.miss){ ds.textContent = 'natural 1'; } else { colorize(ds, r.note); }
+      dmg.append(db, ds);
+      el.append(lbl, hit, dmg); wrap.append(el);
+    });
+    return wrap;
+  }
+  function showLatest(h, flash){
+    const latest = document.getElementById('latest');
+    const totalEl = document.getElementById('latestTotal');
+    latest.innerHTML = '';
+    latest.classList.toggle('warned', !!(h && h.warn));
+    latest.title = h && h.warn ? 'Cast without a spell slot' : '';
+    const t = document.createElement('div'); t.className='title';
+    if(!h){
+      t.textContent = 'Ready';
+      const d = document.createElement('div'); d.className='detail'; d.textContent = 'Tap any attack, save or skill to roll.';
+      latest.append(t, d); totalEl.textContent = ''; return;
+    }
+    t.textContent = h.title; latest.append(t);
+    if(h.rows){ latest.append(beamRows(h.rows)); }
+    else { const d = document.createElement('div'); d.className='detail'; colorize(d, h.detail); latest.append(d); }
+    totalEl.textContent = h.total===undefined ? '' : h.total;
+    if(flash){ latest.classList.remove('flash'); void latest.offsetWidth; latest.classList.add('flash'); }
+  }
+  function log(title, detail, total, rows, note, warn){
+    showLatest({title, detail, total, rows, warn}, true);
+    history.unshift({title, detail, total, rows, note, warn, before: preClick, id: clickId});
+    if(history.length>40) history.pop();
+    renderHistory();
+  }
+  function renderHistory(){
+    const ol = document.getElementById('historyList');
+    ol.innerHTML = '';
+    document.getElementById('undoBtn').disabled = !history.length;
+    history.forEach(h=>{
+      const li = document.createElement('li');
+      const b = document.createElement('b'); b.textContent = h.title + (h.total!==undefined && h.total!=='' ? ': '+h.total : '');
+      li.append(b);
+      if(h.rows){ li.append(beamRows(h.rows)); }
+      else { const s = document.createElement('span'); colorize(s, h.detail); li.append(s); }
+      if(h.warn){ li.classList.add('warned'); li.title = 'Cast without a spell slot'; }
+      if(h.note){ const n = document.createElement('span'); n.textContent = h.note; li.append(n); }
+      ol.append(li);
+    });
+  }
+
+  // Checks
+  function check(label, mod){
+    const r = d20(S.adv);
+    const nat = r.kept===20 ? ' Natural 20.' : r.kept===1 ? ' Natural 1.' : '';
+    log(label, 'd20 '+r.text+' '+sgn(mod)+'.'+nat, r.kept+mod);
+  }
+
+  // Eldritch Blast
+  function fireEB(){
+    const rows = [];
+    for(let i=1;i<=2;i++){
+      const r = d20(S.adv);
+      const crit = r.kept===20, miss = r.kept===1;
+      const fd = roll(crit?2:1,10), force = sum(fd)+4;
+      const hd = S.hex ? roll(crit?2:1,6) : [], hex = sum(hd);
+      const forceDice = '(d10 '+fd.join(', ')+' + 4)';
+      let note;
+      if(!S.hex){ note = 'force' + (crit ? ' '+forceDice : ''); }
+      else { note = force+' force '+forceDice+' + '+hex+' necrotic'+(crit ? ' (d6 '+hd.join(', ')+')' : ''); }
+      rows.push({
+        label:'Beam '+i, hit:r.kept+7, d20:r.text, crit, miss,
+        dmg: force+hex,
+        note
+      });
+    }
+    log('Eldritch Blast'+(S.hex?' with Hex':''), '', '', rows);
+  }
+
+  function damage(label, c, d, type, extra){
+    const r = roll(c,d);
+    log(label, c+'d'+d+' '+type+': '+r.join(', ')+'.'+(extra?' '+extra:''), sum(r));
+  }
+
+  // Slots
+  function useSlot(){
+    const i = S.slots.indexOf(0);
+    if(i<0) return false;
+    S.slots[i]=1; return true;
+  }
+  function slotsLeft(){ return S.slots.filter(x=>!x).length; }
+
+  function setConc(name){
+    const prev = S.conc;
+    S.conc = name;
+    if(prev && prev!==name && prev==='Hex') S.hex = false;
+    return prev && prev!==name ? prev : '';
+  }
+
+  function cast(sp){
+    if(sp.cast==='eb'){ fireEB(); return; }
+    if(sp.cast==='ritual'){ log(sp.n, 'Cast it as a ritual (10 minutes longer) between fights.', ''); return; }
+    let how = '', warn = '';
+    if(sp.cast==='misty' || sp.cast==='command'){
+      if(!S[sp.cast]){ S[sp.cast]=1; how = 'Free cast from Fey Touched.'; }
+      else if(useSlot()){ how = 'Free cast already used, so a slot was spent.'; }
+      else { warn = 'No free cast or spell slot was available. Cast anyway; check with your DM.'; how = 'Cast with no free cast or slot left.'; }
+    } else if(sp.cast==='slot'){
+      if(useSlot()){ how = 'Slot used, '+slotsLeft()+' left.'; }
+      else { warn = 'No spell slot was available. Cast anyway; check with your DM.'; how = 'Cast with no slot left.'; }
+    }
+    let msg = '';
+    if(sp.conc){ const ended = setConc(sp.n); if(ended) msg += ' Concentration on '+ended+' ended.'; }
+    if(sp.hex){ S.hex = true; msg += ' Hex is now on your target.'; }
+    if(sp.agathys){ S.temp = Math.max(S.temp, 15); msg += ' You gain 15 temp HP.'; }
+    if(sp.dice){
+      const r = roll(sp.dice[0], sp.dice[1]);
+      if(sp.attack){ const a = d20(S.adv); msg += ' '+(a.kept+7)+' to hit (d20 '+a.text+').'; }
+      msg += ' '+sp.dice[0]+'d'+sp.dice[1]+' '+sp.dice[2]+': '+r.join(', ')+'.'+(sp.attack ? '' : ' DC 15.');
+      log(sp.n, msg.trim(), sum(r), null, how, warn);
+    } else {
+      const saveText = (sp.save!=='None' && sp.save!=='Attack roll') ? ' Targets make a DC 15 '+sp.save.split(',')[0]+' save.' : '';
+      log(sp.n, (msg+saveText).trim() || 'Cast.', '', null, how, warn);
+    }
+    save(); render();
+  }
+
+  function concSave(dmg){
+    const dc = Math.min(30, Math.max(10, Math.floor(dmg/2)));
+    const a = rnd(20), b = rnd(20), k = Math.max(a,b);
+    const total = k + CON;
+    const ok = total >= dc;
+    const name = S.conc;
+    let detail = 'DC '+dc+'. d20 '+a+' and '+b+' with advantage, kept '+k+' '+sgn(CON)+'. ';
+    if(ok){ detail += 'You keep '+name+'.'; }
+    else { detail += 'Concentration on '+name+' ends.'; if(name==='Hex') S.hex=false; S.conc=''; }
+    log('Concentration save', detail, total);
+  }
+
+  // Rendering
+  const eyeOpen = '<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 11 C8 2, 26 2, 32 11 C26 20, 8 20, 2 11 Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="11" r="4.5" fill="currentColor"/></svg>';
+  const eyeShut = '<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 9 C8 16, 26 16, 32 9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 14 L7 18 M17 15.5 L17 20 M25 14 L27 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+  function pipRow(label, note, key, arr, action){
+    const row = document.createElement('div'); row.className='res-row';
+    const l = document.createElement('div'); l.className='label';
+    l.innerHTML = '<b></b><small></small>';
+    l.querySelector('b').textContent = label; l.querySelector('small').textContent = note;
+    const p = document.createElement('div'); p.className='pips';
+    const list = Array.isArray(arr) ? arr : [arr];
+    list.forEach((used,i)=>{
+      const b = document.createElement('button');
+      b.type='button'; b.className='pip '+(used?'closed':'open');
+      b.innerHTML = used ? eyeShut : eyeOpen;
+      b.setAttribute('aria-label', label+' '+(i+1)+(used?', used':', available'));
+      b.addEventListener('click', ()=>{
+        if(Array.isArray(S[key])) S[key][i] = S[key][i]?0:1; else S[key] = S[key]?0:1;
+        save(); render();
+      });
+      p.append(b);
+    });
+    if(action){
+      const a = document.createElement('button');
+      a.type='button'; a.className='btn small'; a.style.marginLeft='.35rem';
+      a.textContent = action.text; a.disabled = !!action.disabled;
+      if(action.title) a.title = action.title;
+      a.addEventListener('click', action.fn);
+      p.append(a);
+    }
+    row.append(l,p);
+    return row;
+  }
+
+  function render(){
+    // HP
+    const hpEl = document.getElementById('hpNow');
+    hpEl.textContent = S.hp;
+    hpEl.classList.toggle('low', S.hp <= MAX_HP/4);
+    document.getElementById('hpBar').style.width = (S.hp/MAX_HP*100)+'%';
+    document.getElementById('tempHp').textContent = S.temp>0 ? '+'+S.temp+' temp' : '';
+
+    // Toggles
+    document.querySelectorAll('[data-adv]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.adv===S.adv)));
+    document.getElementById('hexToggle').setAttribute('aria-pressed', String(!!S.hex));
+    const tab = S.tab || 'leveled';
+    document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tab===tab)));
+    document.querySelectorAll('.spell-group').forEach(g=>{ g.hidden = g.dataset.tab!==tab; });
+    document.getElementById('bookBtn').hidden = tab!=='cantrips';
+
+    // Concentration
+    document.getElementById('concName').textContent = S.conc || 'nothing';
+    document.getElementById('concBox').classList.toggle('on', !!S.conc);
+    document.getElementById('concSaveBtn').disabled = !S.conc;
+    document.getElementById('concEndBtn').disabled = !S.conc;
+
+    // Resources
+    const res = document.getElementById('resList'); res.innerHTML='';
+    res.append(
+      pipRow('Spell slots', '3rd level, back on a short rest', 'slots', S.slots),
+      pipRow('Magical Cunning', 'Get back 1 slot, once per long rest', 'cunning', S.cunning,
+        {text:'Use', fn:useCunning, disabled: !!S.cunning || slotsLeft()===2, title: slotsLeft()===2 ? 'Both spell slots are already available' : ''}),
+      pipRow('Misty Step (free)', 'Fey Touched, once per long rest', 'misty', S.misty),
+      pipRow('Command (free)', 'Fey Touched, once per long rest', 'command', S.command),
+      pipRow('Luck points', 'Lucky, back on a long rest', 'luck', S.luck),
+      pipRow('Heroic Inspiration', 'Resourceful, after each long rest', 'insp', S.insp),
+      pipRow('Hit dice', 'd8 + 3 each, all back on a long rest', 'hd', S.hd,
+        {text:'Spend', fn:spendHD, disabled: S.hd.every(x=>x) || S.hp>=MAX_HP})
+    );
+  }
+
+  function buildStatic(){
+    // Saves
+    const sv = document.getElementById('saveList');
+    Object.keys(MOD).forEach(k=>{
+      const m = MOD[k] + (SAVE_PROF[k]?PB:0);
+      const b = document.createElement('button');
+      b.type='button'; b.className='chk'+(SAVE_PROF[k]?' prof':'');
+      b.innerHTML = '<span class="nm"></span><span class="mod"></span>';
+      b.querySelector('.nm').textContent = ABIL_NAME[k].slice(0,3);
+      b.querySelector('.mod').textContent = sgn(m);
+      b.title = ABIL_NAME[k]+' save';
+      b.addEventListener('click', ()=>check(ABIL_NAME[k]+' save', m));
+      sv.append(b);
+    });
+    // Skills
+    const sk = document.getElementById('skillList');
+    SKILLS.forEach(([n,a,p])=>{
+      const m = MOD[a] + (p?PB:0);
+      const b = document.createElement('button');
+      b.type='button'; b.className='chk'+(p?' prof':'');
+      b.innerHTML = '<span class="nm"></span><span class="mod"></span>';
+      b.querySelector('.nm').textContent = n;
+      b.querySelector('.mod').textContent = sgn(m);
+      b.addEventListener('click', ()=>check(n, m));
+      sk.append(b);
+    });
+  }
+  function renderSpells(){
+    const list = document.getElementById('spellList');
+    list.innerHTML = '';
+    let current = '', group;
+    orderedSpells().forEach(sp=>{
+      if(sp.g!==current){
+        current = sp.g;
+        group = document.createElement('div'); group.className='spell-group';
+        group.dataset.tab = (sp.g==='Cantrips' || sp.g==='Rituals') ? 'cantrips' : 'leveled';
+        const h = document.createElement('h3'); h.textContent = sp.g;
+        group.append(h); list.append(group);
+      }
+      const row = document.createElement('div'); row.className='spell';
+      const head = document.createElement('div'); head.className='head';
+      const nm = document.createElement('strong');
+      const link = document.createElement('a');
+      link.href = 'https://dnd2024.wikidot.com/spell:' + sp.n.toLowerCase().replace(/[’']/g,'-').replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.className = 'spell-link'; link.textContent = sp.n;
+      link.title = 'Open the full description in a new tab';
+      nm.append(link); head.append(nm);
+      if(sp.lvl){ const t=document.createElement('span'); t.className='tag'; t.title='Spell level'; t.textContent=['','1st','2nd','3rd'][sp.lvl]; head.append(t); }
+      if(sp.silent){ const t=document.createElement('span'); t.className='tag'; t.title='Silent with Psychic Spells'; t.textContent='🤫'; head.append(t); }
+      if(sp.conc){ const t=document.createElement('span'); t.className='tag conc'; t.textContent='Concentration'; head.append(t); }
+      if(sp.src){ const t=document.createElement('span'); t.className='tag src'; t.textContent=sp.src; head.append(t); }
+      const meta = document.createElement('div'); meta.className='meta';
+      meta.textContent = (sp.save==='None' ? 'No save' : sp.save==='Attack roll' ? 'Attack roll' : sp.save+' save') + '. ' + sp.dur + '.';
+      const fx = document.createElement('div'); fx.className='fx'; fx.textContent = sp.fx;
+      const act = document.createElement('div'); act.className='act';
+      if(sp.cast!=='ritual'){
+        const b = document.createElement('button'); b.type='button'; b.className='btn small'; b.dataset.cast = sp.cast;
+        b.textContent = sp.cast==='eb' ? 'Fire' : 'Cast';
+        b.addEventListener('click', ()=>cast(sp));
+        act.append(b);
+      }
+      const left = document.createElement('div'); left.append(head);
+      row.append(left, meta, fx, act);
+      group.append(row);
+    });
+  }
+
+  // Events
+  function amount(){ const v = parseInt(document.getElementById('hpAmt').value,10); return isNaN(v)||v<0 ? 0 : v; }
+  document.getElementById('dmgBtn').addEventListener('click', ()=>{
+    let n = amount(); if(!n) return;
+    const absorbed = Math.min(S.temp, n);
+    S.temp -= absorbed; const rest = n - absorbed;
+    S.hp = Math.max(0, S.hp - rest);
+    log('Took '+n+' damage', (absorbed?absorbed+' absorbed by temp HP. ':'')+'Now at '+S.hp+' of '+MAX_HP+'.', '');
+    if(S.conc) concSave(n);
+    document.getElementById('hpAmt').value=''; save(); render();
+  });
+  document.getElementById('healBtn').addEventListener('click', ()=>{
+    const n = amount(); if(!n) return;
+    S.hp = Math.min(MAX_HP, S.hp + n);
+    log('Healed '+n, 'Now at '+S.hp+' of '+MAX_HP+'.', '');
+    document.getElementById('hpAmt').value=''; save(); render();
+  });
+  document.getElementById('tempBtn').addEventListener('click', ()=>{
+    const n = amount();
+    S.temp = n;
+    log('Temp HP set', n ? 'You have '+n+' temp HP. They don’t stack; the higher value wins.' : 'Temp HP cleared.', '');
+    document.getElementById('hpAmt').value=''; save(); render();
+  });
+
+  document.querySelectorAll('[data-adv]').forEach(b=>b.addEventListener('click', ()=>{ S.adv=b.dataset.adv; save(); render(); }));
+  document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.addEventListener('click', ()=>{ S.tab=b.dataset.tab; save(); render(); }));
+  document.getElementById('hexToggle').addEventListener('click', ()=>{ S.hex=!S.hex; save(); render(); });
+  document.getElementById('initBtn').addEventListener('click', ()=>check('Initiative', 5));
+  document.getElementById('ebBtn').addEventListener('click', fireEB);
+
+  document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click', ()=>{
+    const q = b.dataset.quick;
+    if(q==='sliver') damage('Mind Sliver', 2,6,'psychic','DC 15 Int save. On a fail it subtracts 1d4 from its next save.');
+    if(q==='whispers') cast(SPELLS.find(s=>s.n==='Dissonant Whispers'));
+    if(q==='phantasm') damage('Phantasmal Force', 2,8,'psychic','Only if the target is in the phantasm or within 5 ft of it.');
+    if(q==='hunger'){
+      const c = roll(2,6), a = roll(2,6);
+      log('Hunger of Hadar', 'Start of turn: '+sum(c)+' cold ('+c.join(', ')+'). End of turn, on a failed DC 15 Dex save: '+sum(a)+' acid ('+a.join(', ')+').', sum(c)+sum(a));
+    }
+  }));
+
+  document.getElementById('concSaveBtn').addEventListener('click', ()=>{
+    const n = amount();
+    concSave(n||0); save(); render();
+  });
+  document.getElementById('concEndBtn').addEventListener('click', ()=>{
+    log('Concentration ended', S.conc+' ends.', '');
+    if(S.conc==='Hex') S.hex=false;
+    S.conc=''; save(); render();
+  });
+
+  function useCunning(){
+    const i = S.slots.indexOf(1);
+    if(S.cunning || i<0) return;
+    S.slots[i]=0; S.cunning=1;
+    log('Magical Cunning', 'One spell slot back. You can do this again after a long rest.', '');
+    save(); render();
+  }
+  function spendHD(){
+    const i = S.hd.indexOf(0); if(i<0) return;
+    S.hd[i]=1; const r = rnd(8); const heal = r+3;
+    S.hp = Math.min(MAX_HP, S.hp+heal);
+    log('Hit die', 'd8 '+r+' +3. Now at '+S.hp+' of '+MAX_HP+'.', heal);
+    save(); render();
+  }
+  document.getElementById('shortBtn').addEventListener('click', ()=>{
+    S.slots=[0,0];
+    log('Short rest', 'Spell slots are back. Spend hit dice to heal if you need to.', '');
+    save(); render();
+  });
+  document.getElementById('longBtn').addEventListener('click', ()=>{
+    const name = S.name, adv = S.adv, tab = S.tab, tome = S.tome;
+    S = JSON.parse(JSON.stringify(DEFAULT)); S.name = name; S.adv = adv; S.tab = tab; if(tome) S.tome = tome;
+    log('Long rest', 'Hit points, slots, free casts, luck, inspiration and hit dice are all restored. Concentration ended.', '');
+    save(); render();
+  });
+
+  // Book of Shadows editor
+  function fillPicks(id, pool, chosen, kind){
+    const box = document.getElementById(id); box.innerHTML = '';
+    chosen.forEach((sel,i)=>{
+      const wrap = document.createElement('div');
+      const s = document.createElement('select');
+      s.setAttribute('aria-label', kind+' '+(i+1));
+      pool.forEach(p=>{ const o = document.createElement('option'); o.value = p.n; o.textContent = p.n+(p.silent?' 🤫':''); if(p.n===sel) o.selected = true; s.append(o); });
+      const d = document.createElement('small');
+      const upd = ()=>{ const p = pool.find(x=>x.n===s.value); d.textContent = p ? p.fx : ''; };
+      s.addEventListener('change', upd); upd();
+      wrap.append(s, d); box.append(wrap);
+    });
+  }
+  document.getElementById('bookBtn').addEventListener('click', ()=>{
+    const t = S.tome || DEFAULT.tome;
+    fillPicks('bookC', TOME_CANTRIPS, t.c, 'Cantrip');
+    fillPicks('bookR', TOME_RITUALS, t.r, 'Ritual');
+    document.getElementById('bookErr').textContent = '';
+    document.getElementById('bookDlg').showModal();
+  });
+  document.getElementById('bookCancel').addEventListener('click', ()=>document.getElementById('bookDlg').close());
+  document.getElementById('bookSave').addEventListener('click', ()=>{
+    const c = [...document.querySelectorAll('#bookC select')].map(s=>s.value);
+    const r = [...document.querySelectorAll('#bookR select')].map(s=>s.value);
+    if(new Set(c).size<c.length || new Set(r).size<r.length){
+      document.getElementById('bookErr').textContent = 'Each slot needs a different spell. Change the duplicate and save again.';
+      return;
+    }
+    S.tome = {c, r};
+    save(); renderSpells(); render();
+    document.getElementById('bookDlg').close();
+    log('Book of Shadows saved', 'Cantrips: '+c.join(', ')+'. Rituals: '+r.join(', ')+'.', '');
+  });
+
+  // Save, load and GitHub sync
+  function exportData(){
+    return JSON.stringify({app:'goo-warlock-sheet', version:1, savedAt:new Date().toISOString(), state:S}, null, 2);
+  }
+  function applyData(text){
+    const data = JSON.parse(text);
+    const st = data && data.state ? data.state : data;
+    if(!st || typeof st!=='object' || typeof st.hp!=='number') throw new Error('bad');
+    S = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), st);
+    save(); nameEl.value = S.name || ''; renderSpells(); render();
+  }
+  document.getElementById('exportBtn').addEventListener('click', ()=>{
+    const blob = new Blob([exportData()], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'warlock-sheet-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+    log('Save file downloaded', 'Keep it somewhere you can reach from other devices, like a cloud drive. If nothing downloaded, use Save code instead.', '');
+  });
+  document.getElementById('importBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+  document.getElementById('importFile').addEventListener('change', e=>{
+    const f = e.target.files[0]; if(!f) return;
+    f.text().then(t=>{
+      try{ applyData(t); log('Save file loaded', f.name+' is now on your sheet.', ''); }
+      catch(err){ log('Couldn’t load that file', 'It isn’t a save from this sheet. Pick the .json file you downloaded.', ''); }
+    });
+    e.target.value = '';
+  });
+
+  const codeDlg = document.getElementById('codeDlg'), codeText = document.getElementById('codeText'), codeErr = document.getElementById('codeErr');
+  document.getElementById('codeBtn').addEventListener('click', ()=>{
+    codeText.value = exportData(); codeErr.textContent = ''; codeDlg.showModal();
+  });
+  document.getElementById('codeClose').addEventListener('click', ()=>codeDlg.close());
+  document.getElementById('codeCopy').addEventListener('click', e=>{
+    const btn = e.currentTarget;
+    codeText.select();
+    const done = ()=>{ btn.textContent = 'Copied'; setTimeout(()=>{ btn.textContent = 'Copy code'; }, 1500); };
+    (navigator.clipboard ? navigator.clipboard.writeText(codeText.value) : Promise.reject())
+      .then(done).catch(()=>{ try{ document.execCommand('copy'); done(); }catch(err){ codeErr.textContent = 'Copying was blocked. Select the code and copy it yourself.'; } });
+  });
+  document.getElementById('codeLoad').addEventListener('click', ()=>{
+    try{ applyData(codeText.value); codeDlg.close(); log('Save code loaded', 'Your sheet now matches the code.', ''); }
+    catch(err){ codeErr.textContent = 'That isn’t a save code from this sheet. Copy the whole code and try again.'; }
+  });
+
+  const SYNC_KEY = KEY+'-sync';
+  let sync = {};
+  try{ sync = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}'); }catch(e){}
+  const tokEl = document.getElementById('ghToken'), gistEl = document.getElementById('ghGist'), statEl = document.getElementById('syncStatus');
+  tokEl.value = sync.token || ''; gistEl.value = sync.gist || '';
+  function saveSync(){
+    sync = {token: tokEl.value.trim(), gist: gistEl.value.trim()};
+    try{ localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); }catch(e){}
+  }
+  tokEl.addEventListener('change', saveSync); gistEl.addEventListener('change', saveSync);
+  function gh(path, opts){
+    return fetch('https://api.github.com'+path, Object.assign({
+      headers:{'Accept':'application/vnd.github+json', 'Authorization':'Bearer '+sync.token, 'Content-Type':'application/json'}
+    }, opts || {})).then(r=> r.ok ? r.json() : Promise.reject(new Error(String(r.status))));
+  }
+  function syncError(err){
+    const m = String(err && err.message);
+    if(m==='401' || m==='403') return 'GitHub rejected the token. Check that it’s correct and has read and write access to gists.';
+    if(m==='404') return 'Gist not found. Check the gist ID, or clear it to create a new gist on the next save.';
+    if(m==='nofile') return 'That gist has no warlock-sheet.json file.';
+    if(m==='bad') return 'The saved copy isn’t a save from this sheet.';
+    return 'Couldn’t reach GitHub. Check your connection. Sync doesn’t work inside the Claude preview.';
+  }
+  const now = ()=>new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  document.getElementById('ghSave').addEventListener('click', ()=>{
+    saveSync();
+    if(!sync.token){ statEl.textContent = 'Add an access token first.'; return; }
+    statEl.textContent = 'Saving…';
+    const files = {'warlock-sheet.json': {content: exportData()}};
+    const req = sync.gist
+      ? gh('/gists/'+sync.gist, {method:'PATCH', body: JSON.stringify({files})})
+      : gh('/gists', {method:'POST', body: JSON.stringify({description:'Warlock character sheet', public:false, files})});
+    req.then(g=>{ gistEl.value = g.id; saveSync(); statEl.textContent = 'Saved to GitHub at '+now()+'.'; })
+       .catch(err=>{ statEl.textContent = syncError(err); });
+  });
+  document.getElementById('ghLoad').addEventListener('click', ()=>{
+    saveSync();
+    if(!sync.token || !sync.gist){ statEl.textContent = 'Add your access token and gist ID first.'; return; }
+    statEl.textContent = 'Loading…';
+    gh('/gists/'+sync.gist)
+      .then(g=>{
+        const f = g.files && g.files['warlock-sheet.json'];
+        if(!f) throw new Error('nofile');
+        return f.truncated ? fetch(f.raw_url).then(r=>r.text()) : f.content;
+      })
+      .then(t=>{ applyData(t); statEl.textContent = 'Loaded from GitHub at '+now()+'.'; log('Loaded from GitHub', 'Your sheet now matches the saved copy.', ''); })
+      .catch(err=>{ statEl.textContent = syncError(err); });
+  });
+
+  // Undo the last result, reverting only what that action changed
+  function undo(){
+    if(!history.length) return;
+    const id = history[0].id;
+    const group = history.filter(h=>h.id===id);
+    const before = group[group.length-1].before;
+    const after = group[0].after;
+    if(before){
+      Object.keys(before).forEach(k=>{
+        if(!after || JSON.stringify(before[k])!==JSON.stringify(after[k])) S[k] = JSON.parse(JSON.stringify(before[k]));
+      });
+    }
+    while(history.length && history[0].id===id) history.shift();
+    showLatest(history[0] || null, false);
+    renderHistory();
+    save(); renderSpells(); render();
+  }
+  document.getElementById('undoBtn').addEventListener('click', undo);
+
+  document.getElementById('histBtn').addEventListener('click', ()=>{
+    document.getElementById('history').classList.toggle('show');
+  });
+
+  const nameEl = document.getElementById('name');
+  nameEl.value = S.name || '';
+  nameEl.addEventListener('input', ()=>{ S.name = nameEl.value; save(); });
+
+  document.getElementById('themeBtn').addEventListener('click', ()=>{
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try{ localStorage.setItem(KEY+'-theme', root.dataset.theme); }catch(e){}
+  });
+  try{ const t = localStorage.getItem(KEY+'-theme'); if(t) document.documentElement.dataset.theme = t; }catch(e){}
+
+  buildStatic();
+  renderSpells();
+  render();
+})();
+</script>
+</body>
+</html>
