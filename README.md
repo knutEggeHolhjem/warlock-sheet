@@ -2,7 +2,7 @@
 
 **Live page:** https://knuteggeholhjem.github.io/warlock-sheet/
 
-An interactive D&D 2024 character sheet for a level 5 Great Old One warlock with Pact of the Tome. It tracks hit points, spell slots and other resources. It rolls attacks, saves and skills, and lists your spells with a Book of Shadows editor. It also keeps a roll history with undo.
+An interactive D&D 2024 character sheet for a forest gnome Great Old One warlock with Pact of the Tome. You can switch it between levels 3, 4 and 5. It tracks hit points, spell slots and other resources. It rolls attacks, saves and skills, and lists your spells with a Book of Shadows editor. It also keeps a roll history with undo.
 
 Everything is in one file, `index.html`: the HTML, CSS and JavaScript. There's no build step, and the only outside resource is Google Fonts.
 

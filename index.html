@@ -132,6 +132,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible{outline:2px sol
 .chk{display:flex; justify-content:space-between; align-items:center; gap:.5rem; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:.35rem .55rem; text-align:left; width:100%}
 .chk:hover{border-color:var(--accent)}
 .chk .mod{font-weight:700; font-variant-numeric:tabular-nums}
+.advtag{font-size:.72rem; font-weight:500; color:var(--accent); border:1px solid var(--accent); border-radius:4px; padding:0 .25rem; margin-right:.35rem}
 .chk.prof .nm::after{content:""; display:inline-block; width:.45rem; height:.45rem; border-radius:50%; background:var(--accent); margin-left:.4rem; vertical-align:middle}
 .skills{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem}
 @media (max-width:420px){ .saves{grid-template-columns:repeat(2,minmax(0,1fr))} .skills{grid-template-columns:1fr} }
@@ -213,6 +214,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .history li span{color:var(--muted); font-size:.9rem; display:block}
 @media (prefers-reduced-motion: reduce){ *{transition:none!important; animation:none!important} }
 </style>
+<style>
+.log .total{font-family:"Alegreya", Georgia, serif; font-weight:700; font-size:1.7rem; color:var(--accent); font-variant-numeric:tabular-nums}
+.level-row{display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.6rem}
+.level-row .lbl{color:var(--muted)}
+.quick button[hidden]{display:none}
+.feat-list{margin:.6rem 0 0; padding-left:1.1rem}
+.feat-list li{margin:.25rem 0}
+.feat-list .lv{color:var(--muted); font-size:.85rem}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -220,16 +230,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <header class="top">
     <div>
       <input class="name" id="name" placeholder="Character name" aria-label="Character name">
-      <div class="subtitle">Human warlock 5, Great Old One, Pact of the Tome. Raven familiar.</div>
-      <div style="margin-top:.6rem; display:flex; gap:.4rem; flex-wrap:wrap">
+      <div class="subtitle" id="subtitle"></div>
+      <div class="level-row">
+        <span class="lbl">Level</span>
+        <div class="seg" role="group" aria-label="Character level" id="levelSeg">
+          <button type="button" data-level="3">3</button>
+          <button type="button" data-level="4">4</button>
+          <button type="button" data-level="5">5</button>
+        </div>
         <button class="theme-btn" id="themeBtn" type="button">Switch light or dark</button>
         <button class="theme-btn" id="syncBadge" type="button" title="Go to GitHub sync" hidden></button>
       </div>
     </div>
     <section class="hp" aria-label="Hit points">
       <div class="hp-row">
-        <span class="hp-now" id="hpNow">43</span>
-        <span class="hp-max">of 43 hit points</span>
+        <span class="hp-now" id="hpNow"></span>
+        <span class="hp-max" id="hpMax"></span>
         <span class="temp" id="tempHp"></span>
       </div>
       <div class="hp-bar"><i id="hpBar" style="width:100%"></i></div>
@@ -242,15 +258,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     </section>
   </header>
 
-  <section class="vitals" aria-label="Core numbers">
-    <div class="stat"><b>14</b><span>Armor class</span></div>
-    <div class="stat"><b>+5</b><span>Initiative</span></div>
-    <div class="stat"><b>30 ft</b><span>Speed</span></div>
-    <div class="stat"><b>15</b><span>Spell save DC</span></div>
-    <div class="stat"><b>+7</b><span>Spell attack</span></div>
-    <div class="stat"><b>+3</b><span>Proficiency</span></div>
-    <div class="stat"><b>9</b><span>Passive Perception</span></div>
-  </section>
+  <section class="vitals" aria-label="Core numbers" id="vitals"></section>
 
   <div class="grid">
     <div class="stack">
@@ -269,15 +277,15 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         <div class="eb">
           <div>
             <strong style="font-family:Alegreya, Georgia, serif; font-size:1.15rem">Eldritch Blast</strong>
-            <p>2 beams, +7 to hit, 1d10 + 4 force each. Each hit can push 10 ft. 120 ft range.</p>
+            <p id="ebText"></p>
           </div>
-          <button class="btn primary" type="button" id="ebBtn">Fire both beams</button>
+          <button class="btn primary" type="button" id="ebBtn"></button>
         </div>
         <div class="quick">
-          <button type="button" data-quick="sliver"><b>Mind Sliver</b><small>Int save. 2d6 psychic, −1d4 to next save</small></button>
-          <button type="button" data-quick="whispers"><b>Dissonant Whispers</b><small>Uses a slot. Wis save. 5d6 psychic</small></button>
+          <button type="button" data-quick="sliver"><b>Mind Sliver</b><small id="qSliver"></small></button>
+          <button type="button" data-quick="whispers"><b>Dissonant Whispers</b><small id="qWhispers"></small></button>
           <button type="button" data-quick="phantasm"><b>Phantasmal Force tick</b><small>2d8 psychic on your turn</small></button>
-          <button type="button" data-quick="hunger"><b>Hunger of Hadar tick</b><small>2d6 cold, 2d6 acid on a failed Dex save</small></button>
+          <button type="button" data-quick="hunger" id="qHunger"><b>Hunger of Hadar tick</b><small>2d6 cold, 2d6 acid on a failed Dex save</small></button>
         </div>
         <div class="conc" id="concBox">
           <div>Concentrating on: <strong id="concName">nothing</strong></div>
@@ -286,12 +294,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
             <button class="btn small" type="button" id="concEndBtn">End</button>
           </div>
         </div>
-        <p class="note">Taking damage while concentrating rolls the save for you, with advantage from Eldritch Mind.</p>
+        <p class="note" id="concNote"></p>
       </section>
 
       <section class="panel" aria-labelledby="spellH">
         <h2 id="spellH">Spells</h2>
-        <p class="note" style="margin-top:0">Every leveled spell is cast with a 3rd-level slot. 🤫 means you can cast it silently. Casting marks a slot as used.</p>
+        <p class="note" style="margin-top:0" id="spellNote"></p>
         <div class="seg spell-tabs" role="group" aria-label="Spell list" style="margin:.25rem 0 .25rem">
           <button type="button" data-tab="leveled">Spells</button>
           <button type="button" data-tab="cantrips">Cantrips and rituals</button>
@@ -328,17 +336,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <section class="panel">
         <details class="features">
           <summary>Feats and features</summary>
-          <ul>
-            <li><b>Awakened Mind.</b> Bonus action: telepathy with one creature within 30 ft for 5 minutes, up to 4 miles apart.</li>
-            <li><b>Psychic Spells.</b> Turn warlock spell damage into psychic. Cast enchantment and illusion warlock spells with no verbal or somatic components.</li>
-            <li><b>Eldritch Mind.</b> Advantage on concentration saves.</li>
-            <li><b>One with Shadows.</b> In dim light or darkness, cast Invisibility on yourself without a slot.</li>
-            <li><b>Pact of the Tome.</b> Pick 3 cantrips and 2 rituals from any class whenever the book appears after a rest.</li>
-            <li><b>Lucky.</b> 3 luck points: gain advantage on a d20 test, or give disadvantage to an attack against you.</li>
-            <li><b>Alert.</b> +3 to initiative. Swap initiative with a willing ally after rolling.</li>
-            <li><b>Fey Touched.</b> Misty Step and Command, each free once per long rest.</li>
-            <li><b>Resourceful.</b> Heroic Inspiration after every long rest.</li>
-          </ul>
+          <ul class="feat-list" id="featList"></ul>
         </details>
       </section>
 
@@ -422,62 +420,108 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <script>
 (function(){
-  const MAX_HP = 43, PB = 3, CON = 3;
-  const MOD = {str:-1, dex:2, con:3, int:-1, wis:-1, cha:4};
-  const SAVE_PROF = {wis:true, cha:true};
+  const KEY = 'goo-warlock-sheet-v1';
+  const LEVELS = [3,4,5];
+  const ABIL = ['str','dex','con','int','wis','cha'];
   const ABIL_NAME = {str:'Strength', dex:'Dexterity', con:'Constitution', int:'Intelligence', wis:'Wisdom', cha:'Charisma'};
+  const SAVE_PROF = {wis:1, cha:1};
+  const SAVE_ADV = {int:1, wis:1, cha:1};
+  const ORD = ['','1st','2nd','3rd','4th','5th'];
   const SKILLS = [
     ['Acrobatics','dex'],['Animal Handling','wis'],['Arcana','int',1],['Athletics','str'],
-    ['Deception','cha',1],['History','int'],['Insight','wis'],['Intimidation','cha',1],
+    ['Deception','cha',1],['History','int'],['Insight','wis'],['Intimidation','cha'],
     ['Investigation','int'],['Medicine','wis'],['Nature','int'],['Perception','wis'],
     ['Performance','cha'],['Persuasion','cha',1],['Religion','int'],['Sleight of Hand','dex'],
     ['Stealth','dex',1],['Survival','wis']
   ];
 
-  // cast: 'slot' uses a pact slot, 'free' costs nothing, 'misty'/'command' use a Fey Touched free cast first, 'eb' fires Eldritch Blast, 'ritual' is reference only
+  // Everything that depends on level
+  function ctx(){
+    const L = S.level;
+    const pb = L>=5 ? 3 : 2;
+    const cha = L>=4 ? 4 : 3;          // Cha 17 until Fey Touched at level 4
+    return {
+      L, pb, cha,
+      mod: {str:-1, dex:2, con:3, int:-1, wis:-1, cha},
+      slot: L>=5 ? 3 : 2,
+      dc: 8+pb+cha, atk: pb+cha,
+      maxHp: 11 + (L-1)*8,
+      beams: L>=5 ? 2 : 1,
+      cd: L>=5 ? 2 : 1,               // cantrip damage dice
+      init: 2+pb
+    };
+  }
+  const val = (x, C) => typeof x==='function' ? x(C) : x;
+  const n2 = (n, one, many) => n===1 ? one : many;
+
+  // Prepared warlock spells by level
+  const PREP = {
+    3: ['Hex','Charm Person','Hold Person','Suggestion'],
+    4: ['Hex','Charm Person','Hold Person','Suggestion','Invisibility'],
+    5: ['Hex','Charm Person','Hold Person','Suggestion','Hypnotic Pattern','Counterspell']
+  };
+
   const SPELLS = [
-    {g:'Cantrips', n:'Eldritch Blast', save:'Attack roll', dur:'Instant', fx:'2 beams, 1d10 + 4 force each. Each hit can push 10 ft. 120 ft.', cast:'eb'},
-    {g:'Cantrips', n:'Mind Sliver', save:'Int', dur:'Instant', fx:'2d6 psychic. On a fail, the target subtracts 1d4 from its next save before the end of your next turn. 60 ft.', silent:1, cast:'free', dice:[2,6,'psychic']},
-    {g:'Cantrips', n:'Prestidigitation', save:'None', dur:'Up to 1 hour', fx:'Minor magic tricks: light or snuff a small flame, clean, warm, flavor, mark a surface. 10 ft.', cast:'free'},
-    {g:'Cantrips', n:'Guidance', src:'Tome', save:'None', dur:'1 minute', conc:1, fx:'An ally adds 1d4 to checks with one chosen skill.', cast:'free'},
-    {g:'Cantrips', n:'Light', src:'Tome', save:'None', dur:'1 hour', fx:'An object you touch sheds bright light in a 20-ft radius.', cast:'free'},
-    {g:'Cantrips', n:'Minor Illusion', src:'Tome', save:'Int to see through', dur:'1 minute', silent:1, fx:'A sound, or an image of an object up to a 5-ft cube. 30 ft.', cast:'free'},
+    // Cantrips
+    {n:'Eldritch Blast', g:'Cantrips', save:'Attack roll', dur:'Instant', cast:'eb',
+      fx:C=>`${C.beams} ${n2(C.beams,'beam','beams')}, 1d10 + ${C.cha} force each.${C.L>=5 ? ' Each hit can push 10 ft.' : ''} 120 ft.`},
+    {n:'Mind Sliver', g:'Cantrips', save:'Int', dur:'Instant', silent:1, cast:'free', dice:C=>[C.cd,6,'psychic'],
+      fx:C=>`${C.cd}d6 psychic. On a fail, the target subtracts 1d4 from its next save before the end of your next turn. 60 ft.`},
+    {n:'Prestidigitation', g:'Cantrips', minLvl:4, save:'None', dur:'Up to 1 hour', cast:'free',
+      fx:'Minor magic tricks: light or snuff a small flame, clean, warm, flavor, mark a surface. 10 ft.'},
+    {n:'Minor Illusion', g:'Cantrips', src:'Gnome', save:'Int to see through', dur:'1 minute', silent:1, cast:'free',
+      fx:'A sound, or an image of an object up to a 5-ft cube. 30 ft.'},
 
-    {g:'1st level', n:'Hex', save:'None', dur:'Up to 8 hours', conc:1, silent:1, fx:'Bonus action. +1d6 necrotic on each hit, and disadvantage on checks with one ability. Move it when the target drops. 90 ft.', cast:'slot', hex:1},
-    {g:'1st level', n:'Charm Person', save:'Wis, advantage if fighting', dur:'1 hour', silent:1, fx:'3 humanoids are friendly toward you. They know afterward. 30 ft.', cast:'slot'},
-    {g:'1st level', n:'Command', src:'Fey Touched', save:'Wis', dur:'Their next turn', fx:'3 creatures approach, drop, flee, grovel or halt. 60 ft.', cast:'command'},
-    {g:'1st level', n:'Dissonant Whispers', src:'Patron', save:'Wis, half damage', dur:'Instant', silent:1, fx:'5d6 psychic. On a fail it uses its reaction to move away, giving your allies attacks of opportunity. 60 ft.', cast:'slot', dice:[5,6,'psychic']},
-    {g:'1st level', n:'Tasha’s Hideous Laughter', src:'Patron', save:'Wis', dur:'1 minute', conc:1, silent:1, fx:'3 creatures fall prone and are incapacitated. Repeat save each turn and when damaged. 30 ft.', cast:'slot'},
-
-    {g:'2nd level', n:'Hold Person', save:'Wis, each turn', dur:'1 minute', conc:1, silent:1, fx:'2 humanoids within 30 ft of each other are paralyzed. Melee hits are critical hits. 60 ft.', cast:'slot'},
-    {g:'2nd level', n:'Suggestion', save:'Wis', dur:'Up to 8 hours', conc:1, silent:1, fx:'1 creature follows a reasonable suggestion of up to 25 words. Ends if you or your allies damage it. 30 ft.', cast:'slot'},
-    {g:'2nd level', n:'Phantasmal Force', src:'Patron', save:'Int', dur:'1 minute', conc:1, silent:1, fx:'An illusion only the target perceives, up to a 10-ft cube. 2d8 psychic per turn if it’s a hazard. Ends early only through Study. 60 ft.', cast:'slot'},
-    {g:'2nd level', n:'Detect Thoughts', src:'Patron', save:'Wis to probe deeper', dur:'1 minute', conc:1, fx:'Read surface thoughts nearby, then probe one mind deeper.', cast:'slot'},
-    {g:'2nd level', n:'Misty Step', src:'Fey Touched', save:'None', dur:'Instant', fx:'Bonus action. Teleport up to 30 ft to a space you can see.', cast:'misty'},
-
-    {g:'3rd level', n:'Hypnotic Pattern', save:'Wis', dur:'1 minute', conc:1, silent:1, fx:'Creatures in a 30-ft cube are charmed and incapacitated, with speed 0. Damage or an ally’s action wakes one. 120 ft.', cast:'slot'},
-    {g:'3rd level', n:'Hunger of Hadar', src:'Patron', save:'Dex', dur:'1 minute', conc:1, fx:'20-ft sphere of darkness that blinds those inside. 2d6 cold at the start of their turns, 2d6 acid at the end on a failed save. 150 ft.', cast:'slot'},
-    {g:'3rd level', n:'Clairvoyance', src:'Patron', save:'None', dur:'10 minutes', conc:1, fx:'Invisible sensor to see or hear a place up to 1 mile away. Takes 10 minutes to cast.', cast:'slot'},
-    {g:'3rd level', n:'Counterspell', save:'Con, enemy caster', dur:'Instant', fx:'Reaction. On a fail the spell does nothing, and the caster keeps its slot. 60 ft.', cast:'slot'},
-
-    {g:'Rituals', n:'Detect Magic', src:'Tome', save:'None', dur:'10 minutes', conc:1, fx:'Sense magic within 30 ft and learn its school. 10 minutes longer as a ritual.', cast:'free'},
-    {g:'Rituals', n:'Find Familiar', src:'Tome, cast once', save:'None', dur:'Until it dies', fx:'Your raven familiar. Recast to change its form. Uses 10 gp of incense each time.', cast:'ritual'}
+    // Leveled
+    {n:'Hex', lvl:1, prep:1, save:'None', dur:C=> C.slot>=3 ? 'Up to 8 hours' : 'Up to 1 hour', conc:1, silent:1, cast:'slot', hex:1,
+      fx:'Bonus action. +1d6 necrotic on each hit, and disadvantage on checks with one ability. Move it when the target drops. 90 ft.'},
+    {n:'Charm Person', lvl:1, prep:1, save:'Wis, advantage if fighting', dur:'1 hour', silent:1, cast:'slot',
+      fx:C=>`${C.slot} humanoids are friendly toward you. They know afterward. 30 ft.`},
+    {n:'Command', lvl:1, src:'Fey Touched', minLvl:4, save:'Wis', dur:'Their next turn', cast:'command',
+      fx:C=>`Approach, drop, flee, grovel or halt. 1 creature with the free cast, ${C.slot} with a slot. 60 ft.`},
+    {n:'Dissonant Whispers', lvl:1, src:'Patron', save:'Wis, half damage', dur:'Instant', silent:1, cast:'slot', dice:C=>[C.slot+2,6,'psychic'],
+      fx:C=>`${C.slot+2}d6 psychic. On a fail it uses its reaction to move away, giving your allies attacks of opportunity. 60 ft.`},
+    {n:'Tasha’s Hideous Laughter', lvl:1, src:'Patron', save:'Wis', dur:'1 minute', conc:1, silent:1, cast:'slot',
+      fx:C=>`${C.slot} creatures fall prone and are incapacitated. Repeat save each turn and when damaged. 30 ft.`},
+    {n:'Speak with Animals', lvl:1, src:'Gnome', save:'None', dur:'10 minutes', cast:'animals',
+      fx:C=>`Talk with beasts. Free ${C.pb} times per long rest, or cast it as a ritual.`},
+    {n:'Hold Person', lvl:2, prep:1, save:'Wis, each turn', dur:'1 minute', conc:1, silent:1, cast:'slot',
+      fx:C=> C.slot-1===1 ? 'A humanoid is paralyzed. Melee hits against it are critical hits. 60 ft.'
+        : `${C.slot-1} humanoids within 30 ft of each other are paralyzed. Melee hits are critical hits. 60 ft.`},
+    {n:'Suggestion', lvl:2, prep:1, save:'Wis', dur:'Up to 8 hours', conc:1, silent:1, cast:'slot',
+      fx:'1 creature follows a reasonable suggestion of up to 25 words. Ends if you or your allies damage it. 30 ft.'},
+    {n:'Invisibility', lvl:2, prep:1, save:'None', dur:'1 hour', conc:1, silent:1, cast:'slot',
+      fx:C=> C.slot-1===1 ? 'A creature you touch is invisible until it attacks, deals damage or casts a spell.'
+        : `${C.slot-1} creatures you touch are invisible until they attack, deal damage or cast a spell.`},
+    {n:'Phantasmal Force', lvl:2, src:'Patron', save:'Int', dur:'1 minute', conc:1, silent:1, cast:'slot',
+      fx:'An illusion only the target perceives, up to a 10-ft cube. 2d8 psychic per turn if it’s a hazard. Ends early only through Study. 60 ft.'},
+    {n:'Detect Thoughts', lvl:2, src:'Patron', save:'Wis to probe deeper', dur:'1 minute', conc:1, cast:'slot',
+      fx:'Read surface thoughts nearby, then probe one mind deeper.'},
+    {n:'Misty Step', lvl:2, src:'Fey Touched', minLvl:4, save:'None', dur:'Instant', silent:1, cast:'misty',
+      fx:'Bonus action. Teleport up to 30 ft to a space you can see.'},
+    {n:'Hypnotic Pattern', lvl:3, prep:1, minLvl:5, save:'Wis', dur:'1 minute', conc:1, silent:1, cast:'slot',
+      fx:'Creatures in a 30-ft cube are charmed and incapacitated, with speed 0. Damage or an ally’s action wakes one. 120 ft.'},
+    {n:'Hunger of Hadar', lvl:3, src:'Patron', minLvl:5, save:'Dex', dur:'1 minute', conc:1, cast:'slot',
+      fx:'20-ft sphere of darkness that blinds those inside. 2d6 cold at the start of their turns, 2d6 acid at the end on a failed save. 150 ft.'},
+    {n:'Clairvoyance', lvl:3, src:'Patron', minLvl:5, save:'None', dur:'10 minutes', conc:1, cast:'slot',
+      fx:'Invisible sensor to see or hear a place up to 1 mile away. Takes 10 minutes to cast.'},
+    {n:'Counterspell', lvl:3, prep:1, minLvl:5, save:'Con, enemy caster', dur:'Instant', cast:'slot',
+      fx:'Reaction. On a fail the spell does nothing, and the caster keeps its slot. 60 ft.'}
   ];
 
-  // Leveled spells are shown by how often you reach for them, not by level
   const PLAN = [
     ['Go-to in combat', ['Hypnotic Pattern','Hunger of Hadar','Hex','Hold Person','Phantasmal Force','Dissonant Whispers','Tasha’s Hideous Laughter']],
     ['Free casts and reactions', ['Misty Step','Command','Counterspell']],
-    ['Social and utility', ['Suggestion','Charm Person','Detect Thoughts','Clairvoyance']]
+    ['Social and utility', ['Suggestion','Charm Person','Invisibility','Detect Thoughts','Clairvoyance','Speak with Animals']]
   ];
+
   // Book of Shadows options
   const TOME_CANTRIPS = [
     {n:'Guidance', save:'None', dur:'1 minute', conc:1, fx:'An ally adds 1d4 to checks with one chosen skill.', cast:'free'},
     {n:'Light', save:'None', dur:'1 hour', fx:'An object you touch sheds bright light in a 20-ft radius.', cast:'free'},
-    {n:'Minor Illusion', save:'Int to see through', dur:'1 minute', silent:1, fx:'A sound, or an image of an object up to a 5-ft cube. 30 ft.', cast:'free'},
-    {n:'Message', save:'None', dur:'1 round', fx:'Whisper a message to a creature, which can whisper back. 120 ft.', cast:'free'},
     {n:'Mage Hand', save:'None', dur:'1 minute', fx:'A spectral hand opens, moves or carries up to 10 lb. 30 ft.', cast:'free'},
-    {n:'Spare the Dying', save:'None', dur:'Instant', fx:'Stabilize a creature at 0 hit points. 30 ft at your level.', cast:'free'},
+    {n:'Message', save:'None', dur:'1 round', fx:'Whisper a message to a creature, which can whisper back. 120 ft.', cast:'free'},
+    {n:'Spare the Dying', save:'None', dur:'Instant', fx:C=>`Stabilize a creature at 0 hit points. ${C.L>=5?30:15} ft.`, cast:'free'},
     {n:'Friends', save:'Wis', dur:'1 minute', conc:1, silent:1, fx:'One humanoid you aren’t fighting is charmed. Ends if you attack, deal damage or force a save. It knows afterward. 10 ft.', cast:'free'},
     {n:'Thaumaturgy', save:'None', dur:'Up to 1 minute', fx:'Booming voice, flickering flames, tremors, phantom sounds, slamming doors or strange eyes. 30 ft.', cast:'free'},
     {n:'Elementalism', save:'None', dur:'Instant', fx:'A breeze that closes doors, dust or a written word, harmless embers, mist or a cup of water, or shape a little of an element for an hour. 30 ft.', cast:'free'},
@@ -486,10 +530,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     {n:'Mending', save:'None', dur:'Instant', fx:'Repair one break or tear in an object you touch.', cast:'free'},
     {n:'Resistance', save:'None', dur:'1 minute', conc:1, fx:'An ally you touch reduces damage of one chosen type by 1d4, once per turn.', cast:'free'},
     {n:'Blade Ward', save:'None', dur:'1 minute', conc:1, fx:'Attack rolls against you subtract 1d4. Self only.', cast:'free'},
-    {n:'Vicious Mockery', save:'Wis', dur:'Instant', silent:1, fx:'2d6 psychic, and on a fail the target has disadvantage on its next attack. 60 ft.', cast:'free', dice:[2,6,'psychic']},
-    {n:'Toll the Dead', save:'Wis', dur:'Instant', fx:'2d8 necrotic, or 2d12 if the target is missing hit points. 60 ft.', cast:'free', dice:[2,8,'necrotic']},
-    {n:'Sacred Flame', save:'Dex', dur:'Instant', fx:'2d8 radiant. Ignores cover. 60 ft.', cast:'free', dice:[2,8,'radiant']},
-    {n:'Starry Wisp', save:'Attack roll', dur:'Instant', fx:'2d8 radiant, and the target can’t be invisible until the end of your next turn. 60 ft.', cast:'free', dice:[2,8,'radiant'], attack:1}
+    {n:'Vicious Mockery', save:'Wis', dur:'Instant', silent:1, fx:C=>`${C.cd}d6 psychic, and on a fail the target has disadvantage on its next attack. 60 ft.`, cast:'free', dice:C=>[C.cd,6,'psychic']},
+    {n:'Toll the Dead', save:'Wis', dur:'Instant', fx:C=>`${C.cd}d8 necrotic, or ${C.cd}d12 if the target is missing hit points. 60 ft.`, cast:'free', dice:C=>[C.cd,8,'necrotic']},
+    {n:'Sacred Flame', save:'Dex', dur:'Instant', fx:C=>`${C.cd}d8 radiant. Ignores cover. 60 ft.`, cast:'free', dice:C=>[C.cd,8,'radiant']},
+    {n:'Starry Wisp', save:'Attack roll', dur:'Instant', fx:C=>`${C.cd}d8 radiant, and the target can’t be invisible until the end of your next turn. 60 ft.`, cast:'free', dice:C=>[C.cd,8,'radiant'], attack:1}
   ];
   const TOME_RITUALS = [
     {n:'Detect Magic', save:'None', dur:'10 minutes', conc:1, fx:'Sense magic within 30 ft and learn its school.', cast:'free'},
@@ -497,38 +541,43 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     {n:'Identify', save:'None', dur:'Instant', fx:'Learn a magic item’s properties, or the spells affecting a creature or object. Needs a 100 gp pearl.', cast:'free'},
     {n:'Comprehend Languages', save:'None', dur:'1 hour', fx:'Understand any spoken or written language you hear or touch.', cast:'free'},
     {n:'Alarm', save:'None', dur:'8 hours', fx:'A mental or audible alarm when a creature enters a warded area up to a 20-ft cube. 30 ft.', cast:'free'},
-    {n:'Speak with Animals', save:'None', dur:'10 minutes', fx:'Talk with beasts.', cast:'free'},
     {n:'Tenser’s Floating Disk', save:'None', dur:'1 hour', fx:'A floating disk follows you and carries up to 500 lb. 30 ft.', cast:'free'},
     {n:'Unseen Servant', save:'None', dur:'1 hour', fx:'An invisible force does simple tasks for you. 60 ft.', cast:'free'},
     {n:'Detect Poison and Disease', save:'None', dur:'10 minutes', conc:1, fx:'Sense poisons, poisonous creatures and diseases within 30 ft.', cast:'free'},
     {n:'Purify Food and Drink', save:'None', dur:'Instant', fx:'Remove poison and rot from food and drink in a 5-ft sphere. 10 ft.', cast:'free'},
     {n:'Illusory Script', save:'None', dur:'10 days', silent:1, fx:'Write a message only creatures you choose can read.', cast:'free'}
   ];
-  const isTome = s => s.src && s.src.indexOf('Tome')===0;
-  function orderedSpells(){
-    const t = S.tome || DEFAULT.tome;
-    const pick = (names, pool, g) => names.map(n=>pool.find(s=>s.n===n)).filter(Boolean)
-      .map(s=>Object.assign({}, s, {g, src: s.n==='Find Familiar' ? 'Tome, cast once' : 'Tome'}));
-    return [
-      ...SPELLS.filter(s=>s.g==='Cantrips' && !isTome(s)),
-      ...pick(t.c, TOME_CANTRIPS, 'Cantrips'),
-      ...PLAN.flatMap(([g,names])=>names.map(n=>SPELLS.find(s=>s.n===n)).filter(Boolean).map(s=>{ s.lvl = parseInt(s.g,10) || s.lvl; s.g = g; return s; })),
-      ...pick(t.r, TOME_RITUALS, 'Rituals')
-    ];
-  }
 
-  const KEY = 'goo-warlock-sheet-v1';
-  const DEFAULT = {name:'', hp:MAX_HP, temp:0, slots:[0,0], cunning:0, misty:0, command:0, luck:[0,0,0], insp:0, hd:[0,0,0,0,0], conc:'', adv:'normal', hex:false, tome:{c:['Guidance','Light','Minor Illusion'], r:['Detect Magic','Find Familiar']}};
-  let S = load();
+  const DEFAULT = {name:'', level:3, hp:27, temp:0, slots:[0,0], cunning:0, misty:0, command:0, animals:[0,0], hd:[0,0,0],
+    conc:'', adv:'normal', hex:false, tab:'leveled', tome:{c:['Guidance','Light','Mage Hand'], r:['Detect Magic','Find Familiar']}};
+  const clone = o => JSON.parse(JSON.stringify(o));
 
   function load(){
-    try{
-      const raw = localStorage.getItem(KEY);
-      if(raw){ return Object.assign({}, DEFAULT, JSON.parse(raw)); }
-    }catch(e){}
-    return JSON.parse(JSON.stringify(DEFAULT));
+    try{ const raw = localStorage.getItem(KEY); if(raw) return Object.assign(clone(DEFAULT), JSON.parse(raw)); }catch(e){}
+    return clone(DEFAULT);
   }
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} scheduleSync(); }
+  const fit = (a, n) => { const r = Array.isArray(a) ? a.slice(0,n) : []; while(r.length<n) r.push(0); return r; };
+  function normalize(){
+    if(!LEVELS.includes(S.level)) S.level = 3;
+    const C = ctx();
+    if(typeof S.hp!=='number') S.hp = C.maxHp;
+    S.hp = Math.max(0, Math.min(S.hp, C.maxHp));
+    if(!Array.isArray(S.slots) || S.slots.length!==2) S.slots = [0,0];
+    S.hd = fit(S.hd, C.L);
+    S.animals = fit(S.animals, C.pb);
+    if(!S.tome || !Array.isArray(S.tome.c)) S.tome = clone(DEFAULT.tome);
+    if(S.tome.c.includes('Minor Illusion')){
+      const repl = S.tome.c.includes('Mage Hand') ? 'Spare the Dying' : 'Mage Hand';
+      S.tome = {c: S.tome.c.map(n=> n==='Minor Illusion' ? repl : n), r: S.tome.r};
+    }
+  }
+  // normalize() and ctx() work on S, so run them for another state by swapping S in briefly
+  function withState(st, fn){ const prev = S; S = st; try{ return fn(); } finally{ S = prev; } }
+  const normalizedCopy = st => withState(Object.assign(clone(DEFAULT), st), ()=>{ normalize(); return S; });
+
+  let S = load();
+  normalize();
 
   // Dice
   function rnd(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % n) + 1; }
@@ -543,14 +592,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     return {kept, text:a+' and '+b+', kept '+kept};
   }
 
-  // Log
+  // Roll log with undo
   const history = [];
-  // Snapshot the sheet before every click so the last result can be undone
   let preClick = null, clickId = 0;
-  document.addEventListener('click', ()=>{ preClick = JSON.parse(JSON.stringify(S)); clickId++; }, true);
-  document.addEventListener('click', ()=>{
-    history.forEach(h=>{ if(h.id===clickId && !h.after) h.after = JSON.parse(JSON.stringify(S)); });
-  });
+  document.addEventListener('click', ()=>{ preClick = clone(S); clickId++; }, true);
+  document.addEventListener('click', ()=>{ history.forEach(h=>{ if(h.id===clickId && !h.after) h.after = clone(S); }); });
+
   function colorize(el, text){
     el.textContent = '';
     String(text).split(/\b(force|necrotic|psychic|cold|acid|fire|radiant)\b/).forEach((part,i)=>{
@@ -616,105 +663,155 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     });
   }
 
-  // Checks
-  function check(label, mod){
-    const r = d20(S.adv);
+  // Rolls
+  function check(label, mod, adv){
+    const mode = adv ? (S.adv==='dis' ? 'normal' : 'adv') : S.adv;
+    const r = d20(mode);
     const nat = r.kept===20 ? ' Natural 20.' : r.kept===1 ? ' Natural 1.' : '';
     log(label, 'd20 '+r.text+' '+sgn(mod)+'.'+nat, r.kept+mod);
   }
-
-  // Eldritch Blast
   function fireEB(){
-    const rows = [];
-    for(let i=1;i<=2;i++){
+    const C = ctx(); const rows = [];
+    for(let i=1;i<=C.beams;i++){
       const r = d20(S.adv);
       const crit = r.kept===20, miss = r.kept===1;
-      const fd = roll(crit?2:1,10), force = sum(fd)+4;
+      const fd = roll(crit?2:1,10), force = sum(fd)+C.cha;
       const hd = S.hex ? roll(crit?2:1,6) : [], hex = sum(hd);
-      const forceDice = '(d10 '+fd.join(', ')+' + 4)';
-      let note;
-      if(!S.hex){ note = 'force' + (crit ? ' '+forceDice : ''); }
-      else { note = force+' force '+forceDice+' + '+hex+' necrotic'+(crit ? ' (d6 '+hd.join(', ')+')' : ''); }
-      rows.push({
-        label:'Beam '+i, hit:r.kept+7, d20:r.text, crit, miss,
-        dmg: force+hex,
-        note
-      });
+      const forceDice = '(d10 '+fd.join(', ')+' + '+C.cha+')';
+      const note = !S.hex ? 'force' + (crit ? ' '+forceDice : '')
+        : force+' force '+forceDice+' + '+hex+' necrotic'+(crit ? ' (d6 '+hd.join(', ')+')' : '');
+      rows.push({label:'Beam '+i, hit:r.kept+C.atk, d20:r.text, crit, miss, dmg:force+hex, note});
     }
     log('Eldritch Blast'+(S.hex?' with Hex':''), '', '', rows);
   }
-
   function damage(label, c, d, type, extra){
     const r = roll(c,d);
     log(label, c+'d'+d+' '+type+': '+r.join(', ')+'.'+(extra?' '+extra:''), sum(r));
   }
 
-  // Slots
-  function useSlot(){
-    const i = S.slots.indexOf(0);
-    if(i<0) return false;
-    S.slots[i]=1; return true;
-  }
+  // Slots and casting
+  function useSlot(){ const i = S.slots.indexOf(0); if(i<0) return false; S.slots[i]=1; return true; }
   function slotsLeft(){ return S.slots.filter(x=>!x).length; }
-
   function setConc(name){
-    const prev = S.conc;
-    S.conc = name;
+    const prev = S.conc; S.conc = name;
     if(prev && prev!==name && prev==='Hex') S.hex = false;
     return prev && prev!==name ? prev : '';
   }
-
   function cast(sp){
+    const C = ctx();
     if(sp.cast==='eb'){ fireEB(); return; }
     if(sp.cast==='ritual'){ log(sp.n, 'Cast it as a ritual (10 minutes longer) between fights.', ''); return; }
     let how = '', warn = '';
     if(sp.cast==='misty' || sp.cast==='command'){
       if(!S[sp.cast]){ S[sp.cast]=1; how = 'Free cast from Fey Touched.'; }
       else if(useSlot()){ how = 'Free cast already used, so a slot was spent.'; }
-      else { warn = 'No free cast or spell slot was available. Cast anyway; check with your DM.'; how = 'Cast with no free cast or slot left.'; }
+      else { warn = 'none'; how = 'Cast with no free cast or slot left.'; }
+    } else if(sp.cast==='animals'){
+      const i = S.animals.indexOf(0);
+      if(i>=0){ S.animals[i]=1; how = 'Free cast from Forest Gnome.'; }
+      else if(useSlot()){ how = 'Free casts used up, so a slot was spent.'; }
+      else { warn = 'none'; how = 'Cast with no free cast or slot left.'; }
     } else if(sp.cast==='slot'){
-      if(useSlot()){ how = 'Slot used, '+slotsLeft()+' left.'; }
-      else { warn = 'No spell slot was available. Cast anyway; check with your DM.'; how = 'Cast with no slot left.'; }
+      if(useSlot()){ how = ORD[C.slot]+'-level slot used, '+slotsLeft()+' left.'; }
+      else { warn = 'none'; how = 'Cast with no slot left.'; }
     }
     let msg = '';
     if(sp.conc){ const ended = setConc(sp.n); if(ended) msg += ' Concentration on '+ended+' ended.'; }
     if(sp.hex){ S.hex = true; msg += ' Hex is now on your target.'; }
-    if(sp.agathys){ S.temp = Math.max(S.temp, 15); msg += ' You gain 15 temp HP.'; }
-    if(sp.dice){
-      const r = roll(sp.dice[0], sp.dice[1]);
-      if(sp.attack){ const a = d20(S.adv); msg += ' '+(a.kept+7)+' to hit (d20 '+a.text+').'; }
-      msg += ' '+sp.dice[0]+'d'+sp.dice[1]+' '+sp.dice[2]+': '+r.join(', ')+'.'+(sp.attack ? '' : ' DC 15.');
+    const dice = sp.dice ? val(sp.dice, C) : null;
+    if(dice){
+      const r = roll(dice[0], dice[1]);
+      if(sp.attack){ const a = d20(S.adv); msg += ' '+(a.kept+C.atk)+' to hit (d20 '+a.text+').'; }
+      msg += ' '+dice[0]+'d'+dice[1]+' '+dice[2]+': '+r.join(', ')+'.'+(sp.attack ? '' : ' DC '+C.dc+'.');
       log(sp.n, msg.trim(), sum(r), null, how, warn);
     } else {
-      const saveText = (sp.save!=='None' && sp.save!=='Attack roll') ? ' Targets make a DC 15 '+sp.save.split(',')[0]+' save.' : '';
+      const saveText = (sp.save!=='None' && sp.save!=='Attack roll') ? ' Targets make a DC '+C.dc+' '+sp.save.split(',')[0]+' save.' : '';
       log(sp.n, (msg+saveText).trim() || 'Cast.', '', null, how, warn);
     }
     save(); render();
   }
-
   function concSave(dmg){
+    const C = ctx();
     const dc = Math.min(30, Math.max(10, Math.floor(dmg/2)));
-    const a = rnd(20), b = rnd(20), k = Math.max(a,b);
-    const total = k + CON;
-    const ok = total >= dc;
     const name = S.conc;
-    let detail = 'DC '+dc+'. d20 '+a+' and '+b+' with advantage, kept '+k+' '+sgn(CON)+'. ';
-    if(ok){ detail += 'You keep '+name+'.'; }
+    let k, txt;
+    const a = rnd(20), b = rnd(20); k = Math.max(a,b); txt = 'd20 '+a+' and '+b+' with advantage, kept '+k;
+    const total = k + C.mod.con;
+    let detail = 'DC '+dc+'. '+txt+' '+sgn(C.mod.con)+'. ';
+    if(total>=dc){ detail += 'You keep '+name+'.'; }
     else { detail += 'Concentration on '+name+' ends.'; if(name==='Hex') S.hex=false; S.conc=''; }
     log('Concentration save', detail, total);
   }
 
-  // Rendering
+  // Spell list
+  function available(sp){
+    if(sp.minLvl && S.level<sp.minLvl) return false;
+    if(sp.prep) return PREP[S.level].includes(sp.n);
+    return true;
+  }
+  function orderedSpells(){
+    const t = S.tome;
+    const pick = (names, pool, g) => names.map(n=>pool.find(s=>s.n===n)).filter(Boolean)
+      .map(s=>Object.assign({}, s, {g, src: s.n==='Find Familiar' ? 'Tome, cast once' : 'Tome'}));
+    return [
+      ...SPELLS.filter(s=>s.g==='Cantrips' && available(s)),
+      ...pick(t.c, TOME_CANTRIPS, 'Cantrips'),
+      ...PLAN.flatMap(([g,names])=>names.map(n=>SPELLS.find(s=>s.n===n)).filter(s=>s && available(s)).map(s=>Object.assign({}, s, {g}))),
+      ...pick(t.r, TOME_RITUALS, 'Rituals')
+    ];
+  }
+  const slug = n => n.toLowerCase().replace(/[’']/g,'-').replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
+  function renderSpells(){
+    const C = ctx();
+    const list = document.getElementById('spellList'); list.innerHTML = '';
+    let current = '', group;
+    orderedSpells().forEach(sp=>{
+      if(sp.g!==current){
+        current = sp.g;
+        group = document.createElement('div'); group.className='spell-group';
+        group.dataset.tab = (sp.g==='Cantrips' || sp.g==='Rituals') ? 'cantrips' : 'leveled';
+        const h = document.createElement('h3'); h.textContent = sp.g;
+        group.append(h); list.append(group);
+      }
+      const row = document.createElement('div'); row.className='spell';
+      const head = document.createElement('div'); head.className='head';
+      const nm = document.createElement('strong');
+      const link = document.createElement('a');
+      link.href = 'https://dnd2024.wikidot.com/spell:'+slug(sp.n);
+      link.target = '_blank'; link.rel = 'noopener noreferrer'; link.className = 'spell-link';
+      link.textContent = sp.n; link.title = 'Open the full description in a new tab';
+      nm.append(link); head.append(nm);
+      if(sp.lvl){ const t=document.createElement('span'); t.className='tag'; t.title='Spell level'; t.textContent=ORD[sp.lvl]; head.append(t); }
+      if(sp.silent){ const t=document.createElement('span'); t.className='tag'; t.title='Silent with Psychic Spells'; t.textContent='🤫'; head.append(t); }
+      if(sp.conc){ const t=document.createElement('span'); t.className='tag conc'; t.textContent='Concentration'; head.append(t); }
+      if(sp.src){ const t=document.createElement('span'); t.className='tag src'; t.textContent=sp.src; head.append(t); }
+      const meta = document.createElement('div'); meta.className='meta';
+      meta.textContent = (sp.save==='None' ? 'No save' : sp.save==='Attack roll' ? 'Attack roll' : sp.save+' save') + '. ' + val(sp.dur, C) + '.';
+      const fx = document.createElement('div'); fx.className='fx'; fx.textContent = val(sp.fx, C);
+      const act = document.createElement('div'); act.className='act';
+      if(sp.cast!=='ritual'){
+        const b = document.createElement('button'); b.type='button'; b.className='btn small';
+        b.textContent = sp.cast==='eb' ? 'Fire' : 'Cast';
+        b.addEventListener('click', ()=>cast(sp));
+        act.append(b);
+      }
+      const left = document.createElement('div'); left.append(head);
+      row.append(left, meta, fx, act);
+      group.append(row);
+    });
+  }
+
+  // Resource rows
   const eyeOpen = '<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 11 C8 2, 26 2, 32 11 C26 20, 8 20, 2 11 Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="11" r="4.5" fill="currentColor"/></svg>';
   const eyeShut = '<svg viewBox="0 0 34 22" aria-hidden="true"><path d="M2 9 C8 16, 26 16, 32 9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 14 L7 18 M17 15.5 L17 20 M25 14 L27 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-
-  function pipRow(label, note, key, arr, action){
+  function pipRow(label, note, key, action){
     const row = document.createElement('div'); row.className='res-row';
     const l = document.createElement('div'); l.className='label';
-    l.innerHTML = '<b></b><small></small>';
-    l.querySelector('b').textContent = label; l.querySelector('small').textContent = note;
+    const lb = document.createElement('b'); lb.textContent = label;
+    const ls = document.createElement('small'); ls.textContent = note;
+    l.append(lb, ls);
     const p = document.createElement('div'); p.className='pips';
-    const list = Array.isArray(arr) ? arr : [arr];
+    const list = Array.isArray(S[key]) ? S[key] : [S[key]];
     list.forEach((used,i)=>{
       const b = document.createElement('button');
       b.type='button'; b.className='pip '+(used?'closed':'open');
@@ -737,163 +834,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     row.append(l,p);
     return row;
   }
-
-  function render(){
-    // HP
-    const hpEl = document.getElementById('hpNow');
-    hpEl.textContent = S.hp;
-    hpEl.classList.toggle('low', S.hp <= MAX_HP/4);
-    document.getElementById('hpBar').style.width = (S.hp/MAX_HP*100)+'%';
-    document.getElementById('tempHp').textContent = S.temp>0 ? '+'+S.temp+' temp' : '';
-
-    // Toggles
-    document.querySelectorAll('[data-adv]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.adv===S.adv)));
-    document.getElementById('hexToggle').setAttribute('aria-pressed', String(!!S.hex));
-    const tab = S.tab || 'leveled';
-    document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tab===tab)));
-    document.querySelectorAll('.spell-group').forEach(g=>{ g.hidden = g.dataset.tab!==tab; });
-    document.getElementById('bookBtn').hidden = tab!=='cantrips';
-
-    // Concentration
-    document.getElementById('concName').textContent = S.conc || 'nothing';
-    document.getElementById('concBox').classList.toggle('on', !!S.conc);
-    document.getElementById('concSaveBtn').disabled = !S.conc;
-    document.getElementById('concEndBtn').disabled = !S.conc;
-
-    // Resources
-    const res = document.getElementById('resList'); res.innerHTML='';
-    res.append(
-      pipRow('Spell slots', '3rd level, back on a short rest', 'slots', S.slots),
-      pipRow('Magical Cunning', 'Get back 1 slot, once per long rest', 'cunning', S.cunning,
-        {text:'Use', fn:useCunning, disabled: !!S.cunning || slotsLeft()===2, title: slotsLeft()===2 ? 'Both spell slots are already available' : ''}),
-      pipRow('Misty Step (free)', 'Fey Touched, once per long rest', 'misty', S.misty),
-      pipRow('Command (free)', 'Fey Touched, once per long rest', 'command', S.command),
-      pipRow('Luck points', 'Lucky, back on a long rest', 'luck', S.luck),
-      pipRow('Heroic Inspiration', 'Resourceful, after each long rest', 'insp', S.insp),
-      pipRow('Hit dice', 'd8 + 3 each, all back on a long rest', 'hd', S.hd,
-        {text:'Spend', fn:spendHD, disabled: S.hd.every(x=>x) || S.hp>=MAX_HP})
-    );
-  }
-
-  function buildStatic(){
-    // Saves
-    const sv = document.getElementById('saveList');
-    Object.keys(MOD).forEach(k=>{
-      const m = MOD[k] + (SAVE_PROF[k]?PB:0);
-      const b = document.createElement('button');
-      b.type='button'; b.className='chk'+(SAVE_PROF[k]?' prof':'');
-      b.innerHTML = '<span class="nm"></span><span class="mod"></span>';
-      b.querySelector('.nm').textContent = ABIL_NAME[k].slice(0,3);
-      b.querySelector('.mod').textContent = sgn(m);
-      b.title = ABIL_NAME[k]+' save';
-      b.addEventListener('click', ()=>check(ABIL_NAME[k]+' save', m));
-      sv.append(b);
-    });
-    // Skills
-    const sk = document.getElementById('skillList');
-    SKILLS.forEach(([n,a,p])=>{
-      const m = MOD[a] + (p?PB:0);
-      const b = document.createElement('button');
-      b.type='button'; b.className='chk'+(p?' prof':'');
-      b.innerHTML = '<span class="nm"></span><span class="mod"></span>';
-      b.querySelector('.nm').textContent = n;
-      b.querySelector('.mod').textContent = sgn(m);
-      b.addEventListener('click', ()=>check(n, m));
-      sk.append(b);
-    });
-  }
-  function renderSpells(){
-    const list = document.getElementById('spellList');
-    list.innerHTML = '';
-    let current = '', group;
-    orderedSpells().forEach(sp=>{
-      if(sp.g!==current){
-        current = sp.g;
-        group = document.createElement('div'); group.className='spell-group';
-        group.dataset.tab = (sp.g==='Cantrips' || sp.g==='Rituals') ? 'cantrips' : 'leveled';
-        const h = document.createElement('h3'); h.textContent = sp.g;
-        group.append(h); list.append(group);
-      }
-      const row = document.createElement('div'); row.className='spell';
-      const head = document.createElement('div'); head.className='head';
-      const nm = document.createElement('strong');
-      const link = document.createElement('a');
-      link.href = 'https://dnd2024.wikidot.com/spell:' + sp.n.toLowerCase().replace(/[’']/g,'-').replace(/[^a-z0-9-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
-      link.target = '_blank'; link.rel = 'noopener noreferrer';
-      link.className = 'spell-link'; link.textContent = sp.n;
-      link.title = 'Open the full description in a new tab';
-      nm.append(link); head.append(nm);
-      if(sp.lvl){ const t=document.createElement('span'); t.className='tag'; t.title='Spell level'; t.textContent=['','1st','2nd','3rd'][sp.lvl]; head.append(t); }
-      if(sp.silent){ const t=document.createElement('span'); t.className='tag'; t.title='Silent with Psychic Spells'; t.textContent='🤫'; head.append(t); }
-      if(sp.conc){ const t=document.createElement('span'); t.className='tag conc'; t.textContent='Concentration'; head.append(t); }
-      if(sp.src){ const t=document.createElement('span'); t.className='tag src'; t.textContent=sp.src; head.append(t); }
-      const meta = document.createElement('div'); meta.className='meta';
-      meta.textContent = (sp.save==='None' ? 'No save' : sp.save==='Attack roll' ? 'Attack roll' : sp.save+' save') + '. ' + sp.dur + '.';
-      const fx = document.createElement('div'); fx.className='fx'; fx.textContent = sp.fx;
-      const act = document.createElement('div'); act.className='act';
-      if(sp.cast!=='ritual'){
-        const b = document.createElement('button'); b.type='button'; b.className='btn small'; b.dataset.cast = sp.cast;
-        b.textContent = sp.cast==='eb' ? 'Fire' : 'Cast';
-        b.addEventListener('click', ()=>cast(sp));
-        act.append(b);
-      }
-      const left = document.createElement('div'); left.append(head);
-      row.append(left, meta, fx, act);
-      group.append(row);
-    });
-  }
-
-  // Events
-  function amount(){ const v = parseInt(document.getElementById('hpAmt').value,10); return isNaN(v)||v<0 ? 0 : v; }
-  document.getElementById('dmgBtn').addEventListener('click', ()=>{
-    let n = amount(); if(!n) return;
-    const absorbed = Math.min(S.temp, n);
-    S.temp -= absorbed; const rest = n - absorbed;
-    S.hp = Math.max(0, S.hp - rest);
-    log('Took '+n+' damage', (absorbed?absorbed+' absorbed by temp HP. ':'')+'Now at '+S.hp+' of '+MAX_HP+'.', '');
-    if(S.conc) concSave(n);
-    document.getElementById('hpAmt').value=''; save(); render();
-  });
-  document.getElementById('healBtn').addEventListener('click', ()=>{
-    const n = amount(); if(!n) return;
-    S.hp = Math.min(MAX_HP, S.hp + n);
-    log('Healed '+n, 'Now at '+S.hp+' of '+MAX_HP+'.', '');
-    document.getElementById('hpAmt').value=''; save(); render();
-  });
-  document.getElementById('tempBtn').addEventListener('click', ()=>{
-    const n = amount();
-    S.temp = n;
-    log('Temp HP set', n ? 'You have '+n+' temp HP. They don’t stack; the higher value wins.' : 'Temp HP cleared.', '');
-    document.getElementById('hpAmt').value=''; save(); render();
-  });
-
-  document.querySelectorAll('[data-adv]').forEach(b=>b.addEventListener('click', ()=>{ S.adv=b.dataset.adv; save(); render(); }));
-  document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.addEventListener('click', ()=>{ S.tab=b.dataset.tab; save(); render(); }));
-  document.getElementById('hexToggle').addEventListener('click', ()=>{ S.hex=!S.hex; save(); render(); });
-  document.getElementById('initBtn').addEventListener('click', ()=>check('Initiative', 5));
-  document.getElementById('ebBtn').addEventListener('click', fireEB);
-
-  document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click', ()=>{
-    const q = b.dataset.quick;
-    if(q==='sliver') damage('Mind Sliver', 2,6,'psychic','DC 15 Int save. On a fail it subtracts 1d4 from its next save.');
-    if(q==='whispers') cast(SPELLS.find(s=>s.n==='Dissonant Whispers'));
-    if(q==='phantasm') damage('Phantasmal Force', 2,8,'psychic','Only if the target is in the phantasm or within 5 ft of it.');
-    if(q==='hunger'){
-      const c = roll(2,6), a = roll(2,6);
-      log('Hunger of Hadar', 'Start of turn: '+sum(c)+' cold ('+c.join(', ')+'). End of turn, on a failed DC 15 Dex save: '+sum(a)+' acid ('+a.join(', ')+').', sum(c)+sum(a));
-    }
-  }));
-
-  document.getElementById('concSaveBtn').addEventListener('click', ()=>{
-    const n = amount();
-    concSave(n||0); save(); render();
-  });
-  document.getElementById('concEndBtn').addEventListener('click', ()=>{
-    log('Concentration ended', S.conc+' ends.', '');
-    if(S.conc==='Hex') S.hex=false;
-    S.conc=''; save(); render();
-  });
-
   function useCunning(){
     const i = S.slots.indexOf(1);
     if(S.cunning || i<0) return;
@@ -902,26 +842,204 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     save(); render();
   }
   function spendHD(){
+    const C = ctx();
     const i = S.hd.indexOf(0); if(i<0) return;
-    S.hd[i]=1; const r = rnd(8); const heal = r+3;
-    S.hp = Math.min(MAX_HP, S.hp+heal);
-    log('Hit die', 'd8 '+r+' +3. Now at '+S.hp+' of '+MAX_HP+'.', heal);
+    S.hd[i]=1; const r = rnd(8); const heal = r+C.mod.con;
+    S.hp = Math.min(C.maxHp, S.hp+heal);
+    log('Hit die', 'd8 '+r+' '+sgn(C.mod.con)+'. Now at '+S.hp+' of '+C.maxHp+'.', heal);
     save(); render();
   }
+
+  // Features by level
+  function features(C){
+    const f = [];
+    const inv = C.L>=5 ? 'Pact of the Tome, Agonizing Blast, Eldritch Mind, Repelling Blast, One with Shadows'
+                       : 'Pact of the Tome, Agonizing Blast, Eldritch Mind';
+    f.push(['Eldritch Invocations', inv+'.']);
+    f.push(['Pact of the Tome', 'Pick 3 cantrips and 2 rituals from any class whenever the book appears after a rest.']);
+    f.push(['Magical Cunning', 'Once per long rest, a 1-minute rite gets back 1 spell slot.']);
+    f.push(['Awakened Mind', `Bonus action: telepathy with one creature within 30 ft for ${C.L} minutes, up to ${C.cha} miles apart.`]);
+    f.push(['Psychic Spells', 'Turn warlock spell damage into psychic. Cast enchantment and illusion warlock spells with no verbal or somatic components. Your table also allows this for Misty Step and the gnome Minor Illusion.']);
+    if(C.L>=4) f.push(['Fey Touched (level 4)', '+1 Charisma. Misty Step and Command, each free once per long rest.']);
+    f.push(['Eldritch Mind', 'Advantage on concentration saves.']);
+    if(C.L>=5) f.push(['One with Shadows (level 5)', 'In dim light or darkness, cast Invisibility on yourself without a slot.']);
+    f.push(['Gnomish Cunning', 'Advantage on Intelligence, Wisdom and Charisma saves.']);
+    f.push(['Darkvision', 'Within 60 ft, you see in dim light as if it were bright, and in darkness as if it were dim.']);
+    f.push(['Forest Gnome', `Minor Illusion cantrip, and Speak with Animals free ${C.pb} times per long rest.`]);
+    f.push(['Alert (background)', `+${C.pb} to initiative. Swap initiative with a willing ally after rolling.`]);
+    return f;
+  }
+  const NEXT = {
+    3: 'At level 4: Fey Touched (+1 Cha, free Misty Step and Command), a 3rd cantrip and a 5th prepared spell.',
+    4: 'At level 5: 3rd-level slots, two Eldritch Blast beams, Repelling Blast and One with Shadows, Hypnotic Pattern and Counterspell.',
+    5: 'At level 6: Clairvoyant Combatant.'
+  };
+
+  function render(){
+    normalize();
+    const C = ctx();
+
+    document.getElementById('subtitle').textContent = `Forest gnome warlock ${C.L}, Great Old One, Pact of the Tome. Raven familiar.`;
+    document.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.level)===C.L)));
+
+    // HP
+    const hpEl = document.getElementById('hpNow');
+    hpEl.textContent = S.hp;
+    hpEl.classList.toggle('low', S.hp <= C.maxHp/4);
+    document.getElementById('hpMax').textContent = 'of '+C.maxHp+' hit points';
+    document.getElementById('hpBar').style.width = (S.hp/C.maxHp*100)+'%';
+    document.getElementById('tempHp').textContent = S.temp>0 ? '+'+S.temp+' temp' : '';
+
+    // Vitals
+    const vit = [['14','Armor class'],[sgn(C.init),'Initiative'],['30 ft','Speed'],[String(C.dc),'Spell save DC'],
+      [sgn(C.atk),'Spell attack'],[sgn(C.pb),'Proficiency'],['9','Passive Perception'],['60 ft','Darkvision']];
+    const vEl = document.getElementById('vitals'); vEl.innerHTML = '';
+    vit.forEach(([b,s])=>{ const d=document.createElement('div'); d.className='stat'; const bb=document.createElement('b'); bb.textContent=b; const ss=document.createElement('span'); ss.textContent=s; d.append(bb,ss); vEl.append(d); });
+
+    // Attacks
+    document.getElementById('ebText').textContent = `${C.beams} ${n2(C.beams,'beam','beams')}, ${sgn(C.atk)} to hit, 1d10 + ${C.cha} force each.${C.L>=5 ? ' Each hit can push 10 ft.' : ''} 120 ft range.`;
+    document.getElementById('ebBtn').textContent = C.beams>1 ? 'Fire both beams' : 'Fire';
+    document.getElementById('qSliver').textContent = `Int save. ${C.cd}d6 psychic, −1d4 to next save`;
+    document.getElementById('qWhispers').textContent = `Uses a slot. Wis save. ${C.slot+2}d6 psychic`;
+    document.getElementById('qHunger').hidden = C.L<5;
+    document.querySelectorAll('[data-adv]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.adv===S.adv)));
+    document.getElementById('hexToggle').setAttribute('aria-pressed', String(!!S.hex));
+
+    // Concentration
+    document.getElementById('concName').textContent = S.conc || 'nothing';
+    document.getElementById('concBox').classList.toggle('on', !!S.conc);
+    document.getElementById('concSaveBtn').disabled = !S.conc;
+    document.getElementById('concEndBtn').disabled = !S.conc;
+    document.getElementById('concNote').textContent = 'Taking damage while concentrating rolls the save for you'
+      + ', with advantage from Eldritch Mind.';
+
+    // Spells
+    document.getElementById('spellNote').textContent = `Every leveled spell is cast with a ${ORD[C.slot]}-level slot. 🤫 means you can cast it silently. Casting marks a slot as used.`;
+    const tab = S.tab || 'leveled';
+    document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tab===tab)));
+    document.querySelectorAll('.spell-group').forEach(g=>{ g.hidden = g.dataset.tab!==tab; });
+    document.getElementById('bookBtn').hidden = tab!=='cantrips';
+
+    // Resources
+    const res = document.getElementById('resList'); res.innerHTML='';
+    res.append(pipRow('Spell slots', ORD[C.slot]+' level, back on a short rest', 'slots'));
+    res.append(pipRow('Magical Cunning', 'Get back 1 slot, once per long rest', 'cunning',
+      {text:'Use', fn:useCunning, disabled: !!S.cunning || slotsLeft()===2, title: slotsLeft()===2 ? 'Both spell slots are already available' : ''}));
+    if(C.L>=4){
+      res.append(pipRow('Misty Step (free)', 'Fey Touched, once per long rest', 'misty'));
+      res.append(pipRow('Command (free)', 'Fey Touched, once per long rest', 'command'));
+    }
+    res.append(pipRow('Speak with Animals (free)', `Forest Gnome, ${C.pb} per long rest`, 'animals'));
+    res.append(pipRow('Hit dice', `d8 ${sgn(C.mod.con)} each, all back on a long rest`, 'hd',
+      {text:'Spend', fn:spendHD, disabled: S.hd.every(x=>x) || S.hp>=C.maxHp}));
+
+    // Saves
+    const sv = document.getElementById('saveList'); sv.innerHTML='';
+    ABIL.forEach(k=>{
+      const m = C.mod[k] + (SAVE_PROF[k]?C.pb:0);
+      const b = document.createElement('button');
+      b.type='button'; b.className='chk'+(SAVE_PROF[k]?' prof':'');
+      b.innerHTML = '<span class="nm"></span><span class="mod"></span>';
+      b.querySelector('.nm').textContent = ABIL_NAME[k].slice(0,3);
+      b.querySelector('.mod').textContent = sgn(m);
+      if(SAVE_ADV[k]){ const t = document.createElement('span'); t.className='advtag'; t.textContent='adv'; b.querySelector('.mod').prepend(t); }
+      b.title = ABIL_NAME[k]+' save'+(SAVE_ADV[k] ? ', with advantage from Gnomish Cunning' : '');
+      b.addEventListener('click', ()=>check(ABIL_NAME[k]+' save'+(SAVE_ADV[k] ? ' with advantage' : ''), m, !!SAVE_ADV[k]));
+      sv.append(b);
+    });
+
+    // Skills
+    const sk = document.getElementById('skillList'); sk.innerHTML='';
+    SKILLS.forEach(([n,a,p])=>{
+      const m = C.mod[a] + (p?C.pb:0);
+      const b = document.createElement('button');
+      b.type='button'; b.className='chk'+(p?' prof':'');
+      b.innerHTML = '<span class="nm"></span><span class="mod"></span>';
+      b.querySelector('.nm').textContent = n;
+      b.querySelector('.mod').textContent = sgn(m);
+      b.addEventListener('click', ()=>check(n, m));
+      sk.append(b);
+    });
+
+    // Features
+    const fl = document.getElementById('featList'); fl.innerHTML='';
+    features(C).forEach(([t,d])=>{ const li=document.createElement('li'); const b=document.createElement('b'); b.textContent=t+'. '; li.append(b, document.createTextNode(d)); fl.append(li); });
+    const nx = document.createElement('li'); nx.className='lv'; nx.textContent = NEXT[C.L]; fl.append(nx);
+  }
+
+  // Events: HP
+  function amount(){ const v = parseInt(document.getElementById('hpAmt').value,10); return isNaN(v)||v<0 ? 0 : v; }
+  document.getElementById('dmgBtn').addEventListener('click', ()=>{
+    const C = ctx(); const n = amount(); if(!n) return;
+    const absorbed = Math.min(S.temp, n);
+    S.temp -= absorbed;
+    S.hp = Math.max(0, S.hp - (n - absorbed));
+    log('Took '+n+' damage', (absorbed?absorbed+' absorbed by temp HP. ':'')+'Now at '+S.hp+' of '+C.maxHp+'.', '');
+    if(S.conc) concSave(n);
+    document.getElementById('hpAmt').value=''; save(); render();
+  });
+  document.getElementById('healBtn').addEventListener('click', ()=>{
+    const C = ctx(); const n = amount(); if(!n) return;
+    S.hp = Math.min(C.maxHp, S.hp + n);
+    log('Healed '+n, 'Now at '+S.hp+' of '+C.maxHp+'.', '');
+    document.getElementById('hpAmt').value=''; save(); render();
+  });
+  document.getElementById('tempBtn').addEventListener('click', ()=>{
+    const n = amount(); S.temp = n;
+    log('Temp HP set', n ? 'You have '+n+' temp HP. They don’t stack; the higher value wins.' : 'Temp HP cleared.', '');
+    document.getElementById('hpAmt').value=''; save(); render();
+  });
+
+  // Events: level, toggles, attacks
+  document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click', ()=>{
+    const newL = Number(b.dataset.level); if(newL===S.level) return;
+    const oldMax = ctx().maxHp, wasFull = S.hp>=oldMax;
+    S.level = newL; S.hd = fit(S.hd, newL);
+    const C = ctx();
+    S.hp = wasFull ? C.maxHp : Math.min(S.hp, C.maxHp);
+    if(S.conc && !orderedSpells().some(sp=>sp.n===S.conc)){ if(S.conc==='Hex') S.hex=false; S.conc=''; }
+    save(); renderSpells(); render();
+    log('Level '+newL, `${C.maxHp} max hit points, spell save DC ${C.dc}, ${sgn(C.atk)} to hit, ${ORD[C.slot]}-level slots.`, '');
+  }));
+  document.querySelectorAll('[data-adv]').forEach(b=>b.addEventListener('click', ()=>{ S.adv=b.dataset.adv; save(); render(); }));
+  document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.addEventListener('click', ()=>{ S.tab=b.dataset.tab; save(); render(); }));
+  document.getElementById('hexToggle').addEventListener('click', ()=>{ S.hex=!S.hex; save(); render(); });
+  document.getElementById('initBtn').addEventListener('click', ()=>check('Initiative', ctx().init));
+  document.getElementById('ebBtn').addEventListener('click', fireEB);
+  document.querySelectorAll('[data-quick]').forEach(b=>b.addEventListener('click', ()=>{
+    const q = b.dataset.quick, C = ctx();
+    if(q==='sliver') damage('Mind Sliver', C.cd,6,'psychic','DC '+C.dc+' Int save. On a fail it subtracts 1d4 from its next save.');
+    if(q==='whispers') cast(SPELLS.find(s=>s.n==='Dissonant Whispers'));
+    if(q==='phantasm') damage('Phantasmal Force', 2,8,'psychic','Only if the target is in the phantasm or within 5 ft of it.');
+    if(q==='hunger'){
+      const c = roll(2,6), a = roll(2,6);
+      log('Hunger of Hadar', 'Start of turn: '+sum(c)+' cold ('+c.join(', ')+'). End of turn, on a failed DC '+C.dc+' Dex save: '+sum(a)+' acid ('+a.join(', ')+').', sum(c)+sum(a));
+    }
+  }));
+
+  // Events: concentration and rests
+  document.getElementById('concSaveBtn').addEventListener('click', ()=>{ concSave(amount()||0); save(); render(); });
+  document.getElementById('concEndBtn').addEventListener('click', ()=>{
+    log('Concentration ended', S.conc+' ends.', '');
+    if(S.conc==='Hex') S.hex=false;
+    S.conc=''; save(); render();
+  });
   document.getElementById('shortBtn').addEventListener('click', ()=>{
     S.slots=[0,0];
     log('Short rest', 'Spell slots are back. Spend hit dice to heal if you need to.', '');
     save(); render();
   });
   document.getElementById('longBtn').addEventListener('click', ()=>{
-    const name = S.name, adv = S.adv, tab = S.tab, tome = S.tome;
-    S = JSON.parse(JSON.stringify(DEFAULT)); S.name = name; S.adv = adv; S.tab = tab; if(tome) S.tome = tome;
-    log('Long rest', 'Hit points, slots, free casts, luck, inspiration and hit dice are all restored. Concentration ended.', '');
+    const keep = {name:S.name, level:S.level, adv:S.adv, tab:S.tab, tome:S.tome};
+    S = Object.assign(clone(DEFAULT), keep);
+    S.hp = ctx().maxHp; normalize();
+    log('Long rest', 'Hit points, slots, free casts and hit dice are all restored. Concentration ended.', '');
     save(); render();
   });
 
   // Book of Shadows editor
   function fillPicks(id, pool, chosen, kind){
+    const C = ctx();
     const box = document.getElementById(id); box.innerHTML = '';
     chosen.forEach((sel,i)=>{
       const wrap = document.createElement('div');
@@ -929,15 +1047,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       s.setAttribute('aria-label', kind+' '+(i+1));
       pool.forEach(p=>{ const o = document.createElement('option'); o.value = p.n; o.textContent = p.n+(p.silent?' 🤫':''); if(p.n===sel) o.selected = true; s.append(o); });
       const d = document.createElement('small');
-      const upd = ()=>{ const p = pool.find(x=>x.n===s.value); d.textContent = p ? p.fx : ''; };
+      const upd = ()=>{ const p = pool.find(x=>x.n===s.value); d.textContent = p ? val(p.fx, C) : ''; };
       s.addEventListener('change', upd); upd();
       wrap.append(s, d); box.append(wrap);
     });
   }
   document.getElementById('bookBtn').addEventListener('click', ()=>{
-    const t = S.tome || DEFAULT.tome;
-    fillPicks('bookC', TOME_CANTRIPS, t.c, 'Cantrip');
-    fillPicks('bookR', TOME_RITUALS, t.r, 'Ritual');
+    fillPicks('bookC', TOME_CANTRIPS, S.tome.c, 'Cantrip');
+    fillPicks('bookR', TOME_RITUALS, S.tome.r, 'Ritual');
     document.getElementById('bookErr').textContent = '';
     document.getElementById('bookDlg').showModal();
   });
@@ -956,14 +1073,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   });
 
   // Save, load and GitHub sync
+  const nameEl = document.getElementById('name');
   function exportData(){
-    return JSON.stringify({app:'goo-warlock-sheet', version:1, savedAt:new Date().toISOString(), state:S}, null, 2);
+    return JSON.stringify({app:'goo-warlock-sheet', version:2, savedAt:new Date().toISOString(), state:S}, null, 2);
   }
   function parseSave(text){
     const data = JSON.parse(text);
     const st = data && data.state ? data.state : data;
     if(!st || typeof st!=='object' || typeof st.hp!=='number') throw new Error('bad');
-    return {state: Object.assign(JSON.parse(JSON.stringify(DEFAULT)), st), savedAt: data.savedAt};
+    // Normalized here so files, save codes and the GitHub copy all match what the sheet itself saves
+    return {state: normalizedCopy(st), savedAt: data.savedAt};
   }
   function applyData(text){
     S = parseSave(text).state;
@@ -986,11 +1105,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       .catch(()=>log('Couldn’t load that file', 'It isn’t a save from this sheet. Pick the .json file you downloaded.', ''));
     e.target.value = '';
   });
-
   const codeDlg = document.getElementById('codeDlg'), codeText = document.getElementById('codeText'), codeErr = document.getElementById('codeErr');
-  document.getElementById('codeBtn').addEventListener('click', ()=>{
-    codeText.value = exportData(); codeErr.textContent = ''; codeDlg.showModal();
-  });
+  document.getElementById('codeBtn').addEventListener('click', ()=>{ codeText.value = exportData(); codeErr.textContent = ''; codeDlg.showModal(); });
   document.getElementById('codeClose').addEventListener('click', ()=>codeDlg.close());
   document.getElementById('codeCopy').addEventListener('click', e=>{
     const btn = e.currentTarget;
@@ -1053,7 +1169,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   const dirty = ()=> charKey(S) !== sync.syncedKey;
   function summary(st){
     const left = Array.isArray(st.slots) ? st.slots.filter(x=>!x).length : 0;
-    return (st.name || 'Unnamed')+', '+st.hp+' of '+MAX_HP+' HP, '+left+' of 2 slots left';
+    const maxHp = withState(st, ()=>ctx().maxHp);
+    return (st.name || 'Unnamed')+', level '+st.level+', '+st.hp+' of '+maxHp+' HP, '+left+' of 2 slots left';
   }
   const now = ()=>new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
   const when = iso=> iso ? new Date(iso).toLocaleString([], {weekday:'short', hour:'2-digit', minute:'2-digit'}) : 'at an unknown time';
@@ -1167,7 +1284,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         const firstTime = !sync.remoteAt;
         const remoteChanged = remote.at !== sync.remoteAt;
         // A device that has never been touched just takes the GitHub sheet
-        const localChanged = dirty() && !(firstTime && charKey(S)===charKey(DEFAULT));
+        const localChanged = dirty() && !(firstTime && charKey(S)===charKey(normalizedCopy({})));
         const conflict = mode==='push' ? remoteChanged : mode==='pull' ? localChanged : mode==='auto' ? (remoteChanged && localChanged) : false;
         if(conflict){
           busy = null; cancelBtn.hidden = true;
@@ -1224,7 +1341,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     if(autoOn()) reconcile('auto');
     else setStatus(sync.token ? 'Auto-sync is off. Use Save or Load, or turn it back on.' : '', sync.token ? 'Sync off' : '');
   }
-  function startSync(){ kick(); }
+  function startSync(){ clearTimeout(timer); kick(); }  // the sheet's own save() at startup already queued a sync
   tokEl.addEventListener('change', ()=>{ readFields(); kick(); });
   gistEl.addEventListener('change', ()=>{ readFields(); kick(); });
   autoBtn.addEventListener('click', ()=>{
@@ -1256,7 +1373,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   });
   window.addEventListener('online', ()=>{ if(autoOn()) reconcile('auto'); });
 
-  // Undo the last result, reverting only what that action changed
+  // Undo
   function undo(){
     if(!history.length || history[0].locked) return;
     const id = history[0].id;
@@ -1265,7 +1382,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     const after = group[0].after;
     if(before){
       Object.keys(before).forEach(k=>{
-        if(!after || JSON.stringify(before[k])!==JSON.stringify(after[k])) S[k] = JSON.parse(JSON.stringify(before[k]));
+        if(!after || JSON.stringify(before[k])!==JSON.stringify(after[k])) S[k] = clone(before[k]);
       });
     }
     while(history.length && history[0].id===id) history.shift();
@@ -1274,15 +1391,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     save(); renderSpells(); render();
   }
   document.getElementById('undoBtn').addEventListener('click', undo);
+  document.getElementById('histBtn').addEventListener('click', ()=>document.getElementById('history').classList.toggle('show'));
 
-  document.getElementById('histBtn').addEventListener('click', ()=>{
-    document.getElementById('history').classList.toggle('show');
-  });
-
-  const nameEl = document.getElementById('name');
+  // Name and theme
   nameEl.value = S.name || '';
   nameEl.addEventListener('input', ()=>{ S.name = nameEl.value; save(); });
-
   document.getElementById('themeBtn').addEventListener('click', ()=>{
     const root = document.documentElement;
     const dark = root.dataset.theme ? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1291,7 +1404,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   });
   try{ const t = localStorage.getItem(KEY+'-theme'); if(t) document.documentElement.dataset.theme = t; }catch(e){}
 
-  buildStatic();
+  save();
   renderSpells();
   render();
   startSync();
