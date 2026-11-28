@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -222,6 +222,119 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .feat-list{margin:.6rem 0 0; padding-left:1.1rem}
 .feat-list li{margin:.25rem 0}
 .feat-list .lv{color:var(--muted); font-size:.85rem}
+.beam-total{border-top:1px solid var(--line); margin-top:.15rem; padding-top:.15rem}
+
+/* Phones and small tablets: one column, most-used panels first */
+@media (max-width:899px){
+  .grid > .stack{display:contents}
+  .o1{order:1} .o2{order:2} .o3{order:3} .o4{order:4} .o5{order:5} .o6{order:6} .o7{order:7}
+}
+@media (max-width:600px){
+  body{padding-bottom:200px}
+  .wrap{padding:.9rem .7rem}
+  .top{gap:.75rem; margin-bottom:.75rem}
+  .name{font-size:1.6rem}
+  .hp{min-width:0; padding:.6rem}
+  .hp-now{font-size:2rem}
+  .hp-ctrl{display:grid; grid-template-columns:4.2rem repeat(3,minmax(0,1fr)); gap:.35rem}
+  .hp-ctrl input{width:100%}
+  .hp-ctrl .btn{padding:.35rem .25rem}
+  .vitals{grid-template-columns:repeat(4,minmax(0,1fr)); gap:.35rem; margin-bottom:.75rem}
+  .stat{padding:.35rem .2rem}
+  .stat b{font-size:1.15rem}
+  .stat span{display:block; font-size:.7rem; line-height:1.15}
+  .grid{gap:.75rem}
+  .panel{padding:.8rem}
+  .eb{padding:.6rem}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick small{font-size:.8rem}
+  .spell{cursor:pointer}
+  .spell .fx{display:none}
+  .spell.open .fx{display:block}
+  .spell .meta::after{content:" ▾"; color:var(--accent)}
+  .spell.open .meta::after{content:" ▴"}
+  .res-row{display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center}
+  .res-row .pips{justify-content:flex-end}
+  .pip{width:30px; height:24px}
+  .pip svg{width:28px; height:18px}
+  .log{padding:.5rem .7rem calc(.5rem + env(safe-area-inset-bottom,0px))}
+  .log-inner{flex-wrap:wrap; gap:.35rem .6rem}
+  .latest{flex:1 1 100%; max-height:38vh; overflow:auto}
+  .log .total{order:2; margin-right:auto; font-size:1.3rem}
+  #undoBtn, #histBtn{order:2}
+  .beam{grid-template-columns:3.3rem minmax(0,1fr) minmax(0,1.2fr); gap:.4rem}
+  .beam b{font-size:1.2rem}
+  .beam small{display:block; margin-left:0; font-size:.78rem}
+  .history{padding-bottom:220px}
+}
+details.sync{margin-top:1rem}
+details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; font-weight:700; font-size:1.05rem; color:var(--muted); margin-bottom:.4rem}
+</style>
+<style>
+/* Phone layout layer: sticky status bar, section tabs and an HP keypad (script at the end of the page) */
+.mbar{display:none}
+.mbar-anchor{height:0}
+.hp-now{cursor:pointer}
+#hpDlg{max-width:400px}
+.pad-head{display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; flex-wrap:wrap}
+.pad-head h2{margin:0}
+.pad-amt{display:block; text-align:center; font-family:"Alegreya", Georgia, serif; font-weight:700; font-size:2.6rem; line-height:1.1; margin:.4rem 0 .6rem; font-variant-numeric:tabular-nums}
+.pad{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem}
+.pad button{font-size:1.35rem; padding:.55rem 0; border-radius:8px; background:var(--surface-2); border:1px solid var(--line)}
+.pad button:active{border-color:var(--accent)}
+.pad-act{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem; margin-top:.6rem}
+.pad-act .btn{padding:.65rem .2rem; font-size:1rem; font-weight:700}
+.btn.dmg{background:var(--blood); border-color:var(--blood); color:var(--bg)}
+.btn.heal{background:var(--sea); border-color:var(--sea); color:var(--bg)}
+@media (max-width:899px){
+  html, body{font-size:15px}
+  .top .hp{display:none}
+  .mbar{display:grid; gap:.45rem; position:sticky; top:0; z-index:15; margin:0 -1rem .75rem; padding:.5rem 1rem; background:var(--bg); border-bottom:1px solid var(--line); box-shadow:0 6px 12px -10px rgba(0,0,0,.5)}
+  .mstatus{display:flex; gap:.4rem; align-items:stretch}
+  .mhp{flex:1; min-width:0; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.15rem .6rem; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:.35rem .6rem}
+  .mhp-num{grid-row:span 2; font-family:"Alegreya", Georgia, serif; font-weight:700; font-size:1.7rem; line-height:1; font-variant-numeric:tabular-nums}
+  .mhp-num .max{font-size:1rem; font-weight:500; color:var(--muted)}
+  .mhp-num b.low{color:var(--blood)}
+  .mhp-bar{height:6px; background:var(--surface-2); border-radius:3px; overflow:hidden}
+  .mhp-bar i{display:block; height:100%; background:var(--sea); transition:width .25s}
+  .mhp-sub{font-size:.78rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mhp-sub .temp{color:var(--sea); font-weight:700}
+  .mstat{display:grid; align-content:center; justify-items:center; gap:.05rem; min-width:3.5rem; max-width:6.5rem; padding:.3rem .5rem; background:var(--surface); border:1px solid var(--line); border-radius:8px; font-size:.72rem; color:var(--muted)}
+  .mstat b{font-size:1rem; color:var(--ink); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .mstat.on{border-color:var(--accent)}
+  .mstat.on b{color:var(--accent)}
+  .mnav{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border:1px solid var(--line); border-radius:8px; overflow:hidden}
+  .mnav button{background:transparent; border:0; padding:.5rem .1rem; font-size:.84rem; font-weight:500; color:var(--muted); white-space:nowrap}
+  .mnav button + button{border-left:1px solid var(--line)}
+  .mnav button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+  .panel h2{scroll-margin-top:8rem}
+  /* Show one section at a time; anything without a section shows in all of them */
+  body[data-sec="combat"] [data-sec]:not([data-sec="combat"]),
+  body[data-sec="spells"] [data-sec]:not([data-sec="spells"]),
+  body[data-sec="res"] [data-sec]:not([data-sec="res"]),
+  body[data-sec="checks"] [data-sec]:not([data-sec="checks"]),
+  body[data-sec="more"] [data-sec]:not([data-sec="more"]){display:none}
+  #hpDlg{margin:auto auto 0; width:100%; max-width:520px; border-radius:16px 16px 0 0; padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px))}
+}
+/* Small or short screens: the roll bar shows each beam's to-hit and damage on one line; tap it for the dice */
+@media (max-width:600px), (max-height:500px){
+  .latest{cursor:pointer}
+  .log .beam small{display:none}
+  .log.dice .beam small{display:block}
+  .log.dice .latest{max-height:60vh}
+  .log:not(.dice) .beams::after{content:"Tap to see the dice"; font-size:.75rem; color:var(--muted)}
+  .log:not(.dice) .beam .hit b::after{content:" to hit"; font:400 .78rem "Alegreya Sans", system-ui, sans-serif; color:var(--muted)}
+  .log:not(.dice) .beam.crit .hit b::after{content:" to hit, crit"; color:var(--accent)}
+  .log:not(.dice) .beam .dmg b::after{content:" damage"; font:400 .78rem "Alegreya Sans", system-ui, sans-serif; color:var(--muted)}
+  .log:not(.dice) .beam.miss .dmg b::after{content:" (natural 1)"}
+}
+@media (max-width:600px){
+  .mbar{margin:0 -.7rem .75rem; padding:.5rem .7rem}
+  /* Denser checks: 3 saves and 2 skills per row */
+  .saves{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chk{padding:.35rem .45rem; font-size:.92rem}
+}
 </style>
 </head>
 <body>
@@ -237,8 +350,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           <button type="button" data-level="3">3</button>
           <button type="button" data-level="4">4</button>
           <button type="button" data-level="5">5</button>
+          <button type="button" data-level="6">6</button>
+          <button type="button" data-level="7">7</button>
         </div>
-        <button class="theme-btn" id="themeBtn" type="button">Switch light or dark</button>
         <button class="theme-btn" id="syncBadge" type="button" title="Go to GitHub sync" hidden></button>
       </div>
     </div>
@@ -250,20 +364,40 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       </div>
       <div class="hp-bar"><i id="hpBar" style="width:100%"></i></div>
       <div class="hp-ctrl">
-        <input type="number" id="hpAmt" min="0" inputmode="numeric" placeholder="Amount" aria-label="Amount">
-        <button class="btn" id="dmgBtn" type="button">Take damage</button>
+        <input type="number" id="hpAmt" min="0" inputmode="numeric" placeholder="HP" aria-label="Amount of damage, healing or temp HP">
+        <button class="btn" id="dmgBtn" type="button">Damage</button>
         <button class="btn" id="healBtn" type="button">Heal</button>
-        <button class="btn" id="tempBtn" type="button">Set temp HP</button>
+        <button class="btn" id="tempBtn" type="button">Temp HP</button>
       </div>
     </section>
   </header>
+
+  <div class="mbar-anchor" id="mbarAnchor"></div>
+  <div class="mbar" id="mbar">
+    <div class="mstatus">
+      <button class="mhp" id="mHp" type="button" aria-label="Hit points. Tap to take damage, heal or set temp HP.">
+        <span class="mhp-num"><b id="mHpNow"></b><span class="max" id="mHpMax"></span></span>
+        <span class="mhp-bar"><i id="mHpBar"></i></span>
+        <span class="mhp-sub" id="mHpSub"></span>
+      </button>
+      <button class="mstat" id="mSlots" type="button" title="Show resources">Slots<b>–</b></button>
+      <button class="mstat" id="mConc" type="button" title="Show combat">Concentration<b>–</b></button>
+    </div>
+    <nav class="mnav" aria-label="Sheet sections">
+      <button type="button" data-go="combat">Combat</button>
+      <button type="button" data-go="spells">Spells</button>
+      <button type="button" data-go="res">Resources</button>
+      <button type="button" data-go="checks">Checks</button>
+      <button type="button" data-go="more">More</button>
+    </nav>
+  </div>
 
   <section class="vitals" aria-label="Core numbers" id="vitals"></section>
 
   <div class="grid">
     <div class="stack">
 
-      <section class="panel" aria-labelledby="atkH">
+      <section class="panel o1" aria-labelledby="atkH">
         <h2 id="atkH">Attacks</h2>
         <div class="toggles">
           <div class="seg" role="group" aria-label="Roll mode">
@@ -286,6 +420,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           <button type="button" data-quick="whispers"><b>Dissonant Whispers</b><small id="qWhispers"></small></button>
           <button type="button" data-quick="phantasm"><b>Phantasmal Force tick</b><small>2d8 psychic on your turn</small></button>
           <button type="button" data-quick="hunger" id="qHunger"><b>Hunger of Hadar tick</b><small>2d6 cold, 2d6 acid on a failed Dex save</small></button>
+          <button type="button" data-quick="clair" id="qClair"><b>Clairvoyant Combatant</b><small id="qClairTxt"></small></button>
         </div>
         <div class="conc" id="concBox">
           <div>Concentrating on: <strong id="concName">nothing</strong></div>
@@ -297,9 +432,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         <p class="note" id="concNote"></p>
       </section>
 
-      <section class="panel" aria-labelledby="spellH">
+      <section class="panel o3" aria-labelledby="spellH">
         <h2 id="spellH">Spells</h2>
-        <p class="note" style="margin-top:0" id="spellNote"></p>
         <div class="seg spell-tabs" role="group" aria-label="Spell list" style="margin:.25rem 0 .25rem">
           <button type="button" data-tab="leveled">Spells</button>
           <button type="button" data-tab="cantrips">Cantrips and rituals</button>
@@ -312,35 +446,33 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
     <div class="stack">
 
-      <section class="panel" aria-labelledby="resH">
+      <section class="panel o2" aria-labelledby="resH">
         <h2 id="resH">Resources</h2>
         <div class="res" id="resList"></div>
         <div class="rests">
           <button class="btn" type="button" id="shortBtn">Short rest</button>
           <button class="btn primary" type="button" id="longBtn">Long rest</button>
         </div>
-        <p class="note">Open eyes are available. Tap an eye to mark it used or unused.</p>
       </section>
 
-      <section class="panel" aria-labelledby="saveH">
+      <section class="panel o4" aria-labelledby="saveH">
         <h2 id="saveH">Saving throws</h2>
         <div class="saves" id="saveList"></div>
       </section>
 
-      <section class="panel" aria-labelledby="skillH">
+      <section class="panel o5" aria-labelledby="skillH">
         <h2 id="skillH">Skills</h2>
         <div class="skills" id="skillList"></div>
-        <p class="note">Tap a skill or save to roll it. A dot marks proficiency.</p>
       </section>
 
-      <section class="panel">
+      <section class="panel o6">
         <details class="features">
           <summary>Feats and features</summary>
           <ul class="feat-list" id="featList"></ul>
         </details>
       </section>
 
-      <section class="panel" aria-labelledby="syncH">
+      <section class="panel o7" aria-labelledby="syncH">
         <h2 id="syncH">Save and load</h2>
         <div class="rests" style="margin-top:0">
           <button class="btn" type="button" id="exportBtn">Download save file</button>
@@ -348,7 +480,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           <button class="btn" type="button" id="codeBtn">Save code</button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
-        <h3>GitHub sync</h3>
+        <details class="sync"><summary>GitHub sync</summary>
         <p class="note" style="margin-top:0">Keeps your sheet in a secret gist on your GitHub account, so every device shows the same character. Paste your access token once on each device. The sheet finds the gist by itself and remembers both.</p>
         <div class="sync-fields">
           <label>Access token<input type="password" id="ghToken" autocomplete="off" placeholder="github_pat_…"></label>
@@ -364,6 +496,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
           <p class="note" id="syncStatus" role="status"></p>
           <button class="btn small" type="button" id="syncCancel" hidden>Cancel</button>
         </div>
+        </details>
       </section>
 
     </div>
@@ -380,6 +513,24 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="btn" type="button" id="codeCopy">Copy code</button>
     <button class="btn primary" type="button" id="codeLoad">Load this code</button>
   </div>
+</dialog>
+
+<dialog id="hpDlg" aria-labelledby="hpDlgH">
+  <div class="pad-head"><h2 id="hpDlgH">Hit points</h2><span class="note" id="hpPadNow"></span></div>
+  <output class="pad-amt" id="hpPadAmt">0</output>
+  <div class="pad" role="group" aria-label="Amount">
+    <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+    <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+    <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+    <button type="button" data-key="clear" aria-label="Clear">C</button><button type="button" data-key="0">0</button><button type="button" data-key="back" aria-label="Delete the last digit">⌫</button>
+  </div>
+  <div class="pad-act">
+    <button class="btn dmg" type="button" data-act="dmg">Damage</button>
+    <button class="btn heal" type="button" data-act="heal">Heal</button>
+    <button class="btn" type="button" data-act="temp">Temp HP</button>
+  </div>
+  <p class="note" id="hpPadConc"></p>
+  <div class="rests"><button class="btn" type="button" data-act="close">Close</button></div>
 </dialog>
 
 <dialog id="syncDlg" aria-labelledby="syncDlgH">
@@ -421,7 +572,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <script>
 (function(){
   const KEY = 'goo-warlock-sheet-v1';
-  const LEVELS = [3,4,5];
+  const LEVELS = [3,4,5,6,7];
   const ABIL = ['str','dex','con','int','wis','cha'];
   const ABIL_NAME = {str:'Strength', dex:'Dexterity', con:'Constitution', int:'Intelligence', wis:'Wisdom', cha:'Charisma'};
   const SAVE_PROF = {wis:1, cha:1};
@@ -443,9 +594,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     return {
       L, pb, cha,
       mod: {str:-1, dex:2, con:3, int:-1, wis:-1, cha},
-      slot: L>=5 ? 3 : 2,
+      slot: L>=7 ? 4 : L>=5 ? 3 : 2,
       dc: 8+pb+cha, atk: pb+cha,
-      maxHp: 11 + (L-1)*8,
+      maxHp: 11 + (L-1)*8 + (L>=7 ? 2*L : 0),   // Tough from level 7
       beams: L>=5 ? 2 : 1,
       cd: L>=5 ? 2 : 1,               // cantrip damage dice
       init: 2+pb
@@ -456,9 +607,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
   // Prepared warlock spells by level
   const PREP = {
-    3: ['Hex','Charm Person','Hold Person','Suggestion'],
-    4: ['Hex','Charm Person','Hold Person','Suggestion','Invisibility'],
-    5: ['Hex','Charm Person','Hold Person','Suggestion','Hypnotic Pattern','Counterspell']
+    3: ['Hex','Mirror Image','Hold Person','Suggestion'],
+    4: ['Hex','Mirror Image','Hold Person','Suggestion','Invisibility'],
+    5: ['Hex','Mirror Image','Hold Person','Suggestion','Hypnotic Pattern','Counterspell'],
+    6: ['Hex','Mirror Image','Hold Person','Suggestion','Hypnotic Pattern','Counterspell','Fly'],
+    7: ['Hex','Mirror Image','Hold Person','Suggestion','Hypnotic Pattern','Counterspell','Fly','Banishment']
   };
 
   const SPELLS = [
@@ -493,6 +646,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     {n:'Invisibility', lvl:2, prep:1, save:'None', dur:'1 hour', conc:1, silent:1, cast:'slot',
       fx:C=> C.slot-1===1 ? 'A creature you touch is invisible until it attacks, deals damage or casts a spell.'
         : `${C.slot-1} creatures you touch are invisible until they attack, deal damage or cast a spell.`},
+    {n:'Invisibility', lvl:2, src:'One with Shadows', minLvl:5, save:'None', dur:'1 hour', conc:1, silent:1, cast:'shadows',
+      fx:'Free, no slot. Only on yourself, and only while you’re in dim light or darkness. Ends if you attack, deal damage or cast a spell.'},
+    {n:'Mirror Image', lvl:2, prep:1, save:'None', dur:'1 minute', silent:1, cast:'slot',
+      fx:'Three illusory copies of you. When an attack hits you, roll a d6 per copy; on any 3 or higher, a copy takes the hit and vanishes instead. Self.'},
     {n:'Phantasmal Force', lvl:2, src:'Patron', save:'Int', dur:'1 minute', conc:1, silent:1, cast:'slot',
       fx:'An illusion only the target perceives, up to a 10-ft cube. 2d8 psychic per turn if it’s a hazard. Ends early only through Study. 60 ft.'},
     {n:'Detect Thoughts', lvl:2, src:'Patron', save:'Wis to probe deeper', dur:'1 minute', conc:1, cast:'slot',
@@ -506,13 +663,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     {n:'Clairvoyance', lvl:3, src:'Patron', minLvl:5, save:'None', dur:'10 minutes', conc:1, cast:'slot',
       fx:'Invisible sensor to see or hear a place up to 1 mile away. Takes 10 minutes to cast.'},
     {n:'Counterspell', lvl:3, prep:1, minLvl:5, save:'Con, enemy caster', dur:'Instant', cast:'slot',
-      fx:'Reaction. On a fail the spell does nothing, and the caster keeps its slot. 60 ft.'}
+      fx:'Reaction. On a fail the spell does nothing, and the caster keeps its slot. 60 ft.'},
+    {n:'Fly', lvl:3, prep:1, save:'None', dur:'10 minutes', conc:1, cast:'slot',
+      fx:C=> C.slot-2===1 ? 'A creature you touch gains a 60-ft flying speed. It falls if the spell ends while it’s in the air.'
+        : `${C.slot-2} creatures you touch gain a 60-ft flying speed. They fall if the spell ends while they’re in the air.`},
+    {n:'Banishment', lvl:4, prep:1, save:'Cha', dur:'1 minute', conc:1, cast:'slot',
+      fx:'One creature is sent to a harmless demiplane and incapacitated. A creature from another plane doesn’t come back if you hold it the full minute. 30 ft.'},
+    {n:'Confusion', lvl:4, src:'Patron', minLvl:7, save:'Wis, each turn', dur:'1 minute', conc:1, silent:1, cast:'slot',
+      fx:'Creatures in a 10-ft sphere act randomly: wander, do nothing or attack someone nearby. Repeat save at the end of each turn. 90 ft.'},
+    {n:'Summon Aberration', lvl:4, src:'Patron', minLvl:7, save:'None', dur:'1 hour', conc:1, cast:'slot',
+      fx:'An aberrant spirit (beholderkin, slaad or star spawn) fights for you every turn. 90 ft.'}
   ];
 
   const PLAN = [
-    ['Go-to in combat', ['Hypnotic Pattern','Hunger of Hadar','Hex','Hold Person','Phantasmal Force','Dissonant Whispers','Tasha’s Hideous Laughter']],
-    ['Free casts and reactions', ['Misty Step','Command','Counterspell']],
-    ['Social and utility', ['Suggestion','Charm Person','Invisibility','Detect Thoughts','Clairvoyance','Speak with Animals']]
+    ['Go-to in combat', ['Hypnotic Pattern','Banishment','Confusion','Hunger of Hadar','Hex','Hold Person','Summon Aberration','Phantasmal Force','Dissonant Whispers','Command','Tasha’s Hideous Laughter']],
+    ['Defense and reactions', ['Mirror Image','Misty Step','Counterspell']],
+    ['Social and utility', ['Suggestion','Invisibility','Fly','Detect Thoughts','Clairvoyance','Speak with Animals']]
   ];
 
   // Book of Shadows options
@@ -548,7 +714,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     {n:'Illusory Script', save:'None', dur:'10 days', silent:1, fx:'Write a message only creatures you choose can read.', cast:'free'}
   ];
 
-  const DEFAULT = {name:'', level:3, hp:27, temp:0, slots:[0,0], cunning:0, misty:0, command:0, animals:[0,0], hd:[0,0,0],
+  const DEFAULT = {name:'', level:3, hp:27, temp:0, slots:[0,0], cunning:0, misty:0, command:0, clairvoyant:0, animals:[0,0], hd:[0,0,0],
     conc:'', adv:'normal', hex:false, tab:'leveled', tome:{c:['Guidance','Light','Mage Hand'], r:['Detect Magic','Find Familiar']}};
   const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -621,6 +787,18 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       dmg.append(db, ds);
       el.append(lbl, hit, dmg); wrap.append(el);
     });
+    const landed = rows.filter(r=>!r.miss);
+    if(rows.length>1 && landed.length){
+      const el = document.createElement('div'); el.className='beam beam-total';
+      const lbl = document.createElement('span'); lbl.className='lbl'; lbl.textContent = 'Total';
+      const mid = document.createElement('span');
+      const dmg = document.createElement('span'); dmg.className='dmg';
+      const db = document.createElement('b'); db.textContent = sum(landed.map(r=>r.dmg));
+      const ds = document.createElement('small');
+      ds.textContent = landed.length===rows.length ? 'if every beam hits' : 'from the beams that didn’t roll a 1';
+      dmg.append(db, ds);
+      el.append(lbl, mid, dmg); wrap.append(el);
+    }
     return wrap;
   }
   function showLatest(h, flash){
@@ -706,6 +884,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       if(!S[sp.cast]){ S[sp.cast]=1; how = 'Free cast from Fey Touched.'; }
       else if(useSlot()){ how = 'Free cast already used, so a slot was spent.'; }
       else { warn = 'none'; how = 'Cast with no free cast or slot left.'; }
+    } else if(sp.cast==='shadows'){
+      how = 'Free with One with Shadows.';
     } else if(sp.cast==='animals'){
       const i = S.animals.indexOf(0);
       if(i>=0){ S.animals[i]=1; how = 'Free cast from Forest Gnome.'; }
@@ -722,6 +902,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     if(dice){
       const r = roll(dice[0], dice[1]);
       if(sp.attack){ const a = d20(S.adv); msg += ' '+(a.kept+C.atk)+' to hit (d20 '+a.text+').'; }
+      if(sp.attack && S.hex){ const h = rnd(6); msg += ' Plus '+h+' necrotic from Hex if it hits.'; }
       msg += ' '+dice[0]+'d'+dice[1]+' '+dice[2]+': '+r.join(', ')+'.'+(sp.attack ? '' : ' DC '+C.dc+'.');
       log(sp.n, msg.trim(), sum(r), null, how, warn);
     } else {
@@ -756,7 +937,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     return [
       ...SPELLS.filter(s=>s.g==='Cantrips' && available(s)),
       ...pick(t.c, TOME_CANTRIPS, 'Cantrips'),
-      ...PLAN.flatMap(([g,names])=>names.map(n=>SPELLS.find(s=>s.n===n)).filter(s=>s && available(s)).map(s=>Object.assign({}, s, {g}))),
+      ...PLAN.flatMap(([g,names])=>names.map(n=>SPELLS.find(s=>s.n===n && available(s))).filter(Boolean).map(s=>Object.assign({}, s, {g}))),
       ...pick(t.r, TOME_RITUALS, 'Rituals')
     ];
   }
@@ -783,7 +964,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       nm.append(link); head.append(nm);
       if(sp.lvl){ const t=document.createElement('span'); t.className='tag'; t.title='Spell level'; t.textContent=ORD[sp.lvl]; head.append(t); }
       if(sp.silent){ const t=document.createElement('span'); t.className='tag'; t.title='Silent with Psychic Spells'; t.textContent='🤫'; head.append(t); }
-      if(sp.conc){ const t=document.createElement('span'); t.className='tag conc'; t.textContent='Concentration'; head.append(t); }
+      if(sp.conc){ const t=document.createElement('span'); t.className='tag conc'; t.title='Concentration'; t.textContent='Conc.'; head.append(t); }
       if(sp.src){ const t=document.createElement('span'); t.className='tag src'; t.textContent=sp.src; head.append(t); }
       const meta = document.createElement('div'); meta.className='meta';
       meta.textContent = (sp.save==='None' ? 'No save' : sp.save==='Attack roll' ? 'Attack roll' : sp.save+' save') + '. ' + val(sp.dur, C) + '.';
@@ -797,6 +978,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       }
       const left = document.createElement('div'); left.append(head);
       row.append(left, meta, fx, act);
+      row.addEventListener('click', e=>{ if(e.target.closest('a, button')) return; row.classList.toggle('open'); });
       group.append(row);
     });
   }
@@ -850,11 +1032,24 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     save(); render();
   }
 
+  function useClair(){
+    const C = ctx();
+    let how = '', warn = '';
+    if(!S.clairvoyant){ S.clairvoyant = 1; how = 'Free use, back on a short rest.'; }
+    else if(useSlot()){ how = ORD[C.slot]+'-level slot spent to use it again, '+slotsLeft()+' left.'; }
+    else { warn = 'none'; how = 'Used with no free use or slot left.'; }
+    log('Clairvoyant Combatant',
+      `Link with Awakened Mind. The target makes a DC ${C.dc} Wis save. On a fail, it has disadvantage attacking you and you have advantage attacking it for ${C.L} minutes. Switch to Advantage when you attack it.`,
+      '', null, how, warn);
+    save(); render();
+  }
+
   // Features by level
   function features(C){
     const f = [];
-    const inv = C.L>=5 ? 'Pact of the Tome, Agonizing Blast, Eldritch Mind, Repelling Blast, One with Shadows'
-                       : 'Pact of the Tome, Agonizing Blast, Eldritch Mind';
+    const inv = 'Pact of the Tome, Agonizing Blast, Eldritch Mind'
+      + (C.L>=5 ? ', Repelling Blast, One with Shadows' : '')
+      + (C.L>=7 ? ', Lessons of the First Ones (Tough)' : '');
     f.push(['Eldritch Invocations', inv+'.']);
     f.push(['Pact of the Tome', 'Pick 3 cantrips and 2 rituals from any class whenever the book appears after a rest.']);
     f.push(['Magical Cunning', 'Once per long rest, a 1-minute rite gets back 1 spell slot.']);
@@ -863,6 +1058,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     if(C.L>=4) f.push(['Fey Touched (level 4)', '+1 Charisma. Misty Step and Command, each free once per long rest.']);
     f.push(['Eldritch Mind', 'Advantage on concentration saves.']);
     if(C.L>=5) f.push(['One with Shadows (level 5)', 'In dim light or darkness, cast Invisibility on yourself without a slot.']);
+    if(C.L>=6) f.push(['Clairvoyant Combatant (level 6)', 'When you link with a creature through Awakened Mind, it makes a Wis save. On a fail it has disadvantage attacking you, and you have advantage attacking it, while the link lasts. Once per short rest, or spend a slot to use it again.']);
+    if(C.L>=7) f.push(['Tough (level 7)', `+2 hit points per level, ${2*C.L} at level ${C.L}.`]);
     f.push(['Gnomish Cunning', 'Advantage on Intelligence, Wisdom and Charisma saves.']);
     f.push(['Darkvision', 'Within 60 ft, you see in dim light as if it were bright, and in darkness as if it were dim.']);
     f.push(['Forest Gnome', `Minor Illusion cantrip, and Speak with Animals free ${C.pb} times per long rest.`]);
@@ -872,7 +1069,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   const NEXT = {
     3: 'At level 4: Fey Touched (+1 Cha, free Misty Step and Command), a 3rd cantrip and a 5th prepared spell.',
     4: 'At level 5: 3rd-level slots, two Eldritch Blast beams, Repelling Blast and One with Shadows, Hypnotic Pattern and Counterspell.',
-    5: 'At level 6: Clairvoyant Combatant.'
+    5: 'At level 6: Clairvoyant Combatant and a 7th prepared spell (Fly).',
+    6: 'At level 7: 4th-level slots, Confusion and Summon Aberration, Banishment, and Tough through Lessons of the First Ones.',
+    7: 'At level 8: a feat (Ability Score Improvement or a half-feat).'
   };
 
   function render(){
@@ -902,6 +1101,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     document.getElementById('qSliver').textContent = `Int save. ${C.cd}d6 psychic, −1d4 to next save`;
     document.getElementById('qWhispers').textContent = `Uses a slot. Wis save. ${C.slot+2}d6 psychic`;
     document.getElementById('qHunger').hidden = C.L<5;
+    document.getElementById('qClair').hidden = C.L<6;
+    document.getElementById('qClairTxt').textContent = `Bonus action. Wis save DC ${C.dc}` + (S.clairvoyant ? '. Used, next one costs a slot' : '');
     document.querySelectorAll('[data-adv]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.adv===S.adv)));
     document.getElementById('hexToggle').setAttribute('aria-pressed', String(!!S.hex));
 
@@ -914,7 +1115,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       + ', with advantage from Eldritch Mind.';
 
     // Spells
-    document.getElementById('spellNote').textContent = `Every leveled spell is cast with a ${ORD[C.slot]}-level slot. 🤫 means you can cast it silently. Casting marks a slot as used.`;
     const tab = S.tab || 'leveled';
     document.querySelectorAll('.spell-tabs [data-tab]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.tab===tab)));
     document.querySelectorAll('.spell-group').forEach(g=>{ g.hidden = g.dataset.tab!==tab; });
@@ -925,6 +1125,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     res.append(pipRow('Spell slots', ORD[C.slot]+' level, back on a short rest', 'slots'));
     res.append(pipRow('Magical Cunning', 'Get back 1 slot, once per long rest', 'cunning',
       {text:'Use', fn:useCunning, disabled: !!S.cunning || slotsLeft()===2, title: slotsLeft()===2 ? 'Both spell slots are already available' : ''}));
+    if(C.L>=6) res.append(pipRow('Clairvoyant Combatant', 'Once per short rest, or spend a slot', 'clairvoyant'));
     if(C.L>=4){
       res.append(pipRow('Misty Step (free)', 'Fey Touched, once per long rest', 'misty'));
       res.append(pipRow('Command (free)', 'Fey Touched, once per long rest', 'command'));
@@ -1011,6 +1212,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     if(q==='sliver') damage('Mind Sliver', C.cd,6,'psychic','DC '+C.dc+' Int save. On a fail it subtracts 1d4 from its next save.');
     if(q==='whispers') cast(SPELLS.find(s=>s.n==='Dissonant Whispers'));
     if(q==='phantasm') damage('Phantasmal Force', 2,8,'psychic','Only if the target is in the phantasm or within 5 ft of it.');
+    if(q==='clair') useClair();
     if(q==='hunger'){
       const c = roll(2,6), a = roll(2,6);
       log('Hunger of Hadar', 'Start of turn: '+sum(c)+' cold ('+c.join(', ')+'). End of turn, on a failed DC '+C.dc+' Dex save: '+sum(a)+' acid ('+a.join(', ')+').', sum(c)+sum(a));
@@ -1025,7 +1227,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     S.conc=''; save(); render();
   });
   document.getElementById('shortBtn').addEventListener('click', ()=>{
-    S.slots=[0,0];
+    S.slots=[0,0]; S.clairvoyant=0;
     log('Short rest', 'Spell slots are back. Spend hit dice to heal if you need to.', '');
     save(); render();
   });
@@ -1396,18 +1598,121 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   // Name and theme
   nameEl.value = S.name || '';
   nameEl.addEventListener('input', ()=>{ S.name = nameEl.value; save(); });
-  document.getElementById('themeBtn').addEventListener('click', ()=>{
-    const root = document.documentElement;
-    const dark = root.dataset.theme ? root.dataset.theme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    root.dataset.theme = dark ? 'light' : 'dark';
-    try{ localStorage.setItem(KEY+'-theme', root.dataset.theme); }catch(e){}
-  });
-  try{ const t = localStorage.getItem(KEY+'-theme'); if(t) document.documentElement.dataset.theme = t; }catch(e){}
 
   save();
   renderSpells();
   render();
   startSync();
+})();
+</script>
+<script>
+// Phone layout layer: a sticky bar with hit points, slots and concentration, section tabs instead of
+// one long page, and a keypad for damage and healing. It only reads what the sheet shows and clicks
+// the sheet's own buttons, so the sheet's logic, concentration saves and undo stay exactly as they are.
+(function(){
+  const $ = id=>document.getElementById(id);
+  const VIEW_KEY = 'goo-warlock-sheet-v1-view';
+  const phone = matchMedia('(max-width: 899px)');
+  const num = t=>{ const m = String(t).match(/\d+/); return m ? m[0] : ''; };
+  const setText = (el, t)=>{ if(el.textContent!==t) el.textContent = t; };
+  const concName = ()=>{ const c = $('concName').textContent.trim(); return c && c!=='nothing' ? c : ''; };
+
+  // Which section each part of the sheet belongs to. Anything not listed shows in every section.
+  const SECTIONS = {combat:['vitals','atkH'], spells:['spellH'], res:['resH'], checks:['saveH','skillH'], more:['featList','syncH']};
+  Object.entries(SECTIONS).forEach(([sec, ids])=>ids.forEach(id=>{
+    const el = $(id); if(el) (el.closest('.panel') || el).dataset.sec = sec;
+  }));
+  function show(sec, jump){
+    if(!SECTIONS[sec]) sec = 'combat';
+    document.body.dataset.sec = sec;
+    document.querySelectorAll('.mnav [data-go]').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.go===sec)));
+    try{ localStorage.setItem(VIEW_KEY, sec); }catch(e){}
+    // Start the new section at its top if the page is scrolled past it
+    const y = $('mbarAnchor').getBoundingClientRect().top + window.scrollY;
+    if(jump && window.scrollY > y) window.scrollTo(0, y);
+  }
+  let saved = 'combat';
+  try{ saved = localStorage.getItem(VIEW_KEY) || 'combat'; }catch(e){}
+  show(saved, false);
+  document.querySelectorAll('.mnav [data-go]').forEach(b=>b.addEventListener('click', ()=>show(b.dataset.go, true)));
+  $('mSlots').addEventListener('click', ()=>show('res', true));
+  $('mConc').addEventListener('click', ()=>show('combat', true));
+  if(phone.matches){ const f = document.querySelector('details.features'); if(f) f.open = true; }
+
+  // The sync badge opens the sync settings, wherever they are
+  $('syncBadge').addEventListener('click', ()=>{
+    const d = document.querySelector('details.sync'); if(d) d.open = true;
+    if(phone.matches) show('more', false);
+    setTimeout(()=>$('syncH').scrollIntoView({behavior:'smooth', block:'start'}), 0);
+  });
+
+  // Mirror hit points, spell slots and concentration into the sticky bar
+  function paint(){
+    const temp = $('tempHp').textContent;
+    setText($('mHpNow'), $('hpNow').textContent);
+    $('mHpNow').classList.toggle('low', $('hpNow').classList.contains('low'));
+    const max = num($('hpMax').textContent);
+    setText($('mHpMax'), max ? ' / '+max : '');
+    $('mHpBar').style.width = $('hpBar').style.width;
+    const sub = $('mHpSub'); sub.textContent = '';
+    if(temp){ const t = document.createElement('span'); t.className = 'temp'; t.textContent = temp; sub.append(t, ' · tap to change'); }
+    else sub.textContent = 'Tap for damage or healing';
+    const row = [...document.querySelectorAll('#resList .res-row')].find(r=>/^Spell slots/.test((r.querySelector('b') || {}).textContent || ''));
+    if(row){ const pips = [...row.querySelectorAll('.pip')]; setText($('mSlots').lastElementChild, pips.filter(p=>p.classList.contains('open')).length+' / '+pips.length); }
+    const conc = concName();
+    setText($('mConc').lastElementChild, conc || '–');
+    $('mConc').classList.toggle('on', !!conc);
+    if($('hpDlg').open) paintPad();
+  }
+  const watch = {subtree:true, childList:true, characterData:true, attributes:true};
+  [document.querySelector('.top .hp'), $('resList'), $('concBox')].forEach(el=>{ if(el) new MutationObserver(paint).observe(el, watch); });
+  paint();
+
+  // On small screens the roll bar hides the dice behind each beam; tap the result to show or hide them
+  const DICE_KEY = 'goo-warlock-sheet-v1-dice', logBar = document.querySelector('.log');
+  try{ logBar.classList.toggle('dice', localStorage.getItem(DICE_KEY)==='1'); }catch(e){}
+  $('latest').addEventListener('click', e=>{
+    if(!$('latest').querySelector('.beams') || e.target.closest('a, button')) return;
+    const on = logBar.classList.toggle('dice');
+    try{ localStorage.setItem(DICE_KEY, on ? '1' : '0'); }catch(e){}
+  });
+
+  // HP keypad: type an amount, then Damage, Heal or Temp HP. It fills in the sheet's own amount
+  // field and presses the sheet's own button.
+  let amt = '';
+  function paintPad(){
+    setText($('hpPadAmt'), amt || '0');
+    const temp = $('tempHp').textContent;
+    setText($('hpPadNow'), 'Now '+$('hpNow').textContent+' of '+num($('hpMax').textContent)+(temp ? ', '+temp : ''));
+    const conc = concName();
+    setText($('hpPadConc'), conc ? 'Damage also rolls your concentration save for '+conc+'.' : '');
+    $('hpDlg').querySelectorAll('[data-act="dmg"], [data-act="heal"]').forEach(b=>{ b.disabled = !amt; });
+    const tb = $('hpDlg').querySelector('[data-act="temp"]');
+    tb.textContent = amt ? 'Temp HP' : 'Clear temp'; tb.disabled = !amt && !temp;
+  }
+  function press(k){
+    if(k==='back') amt = amt.slice(0,-1);
+    else if(k==='clear') amt = '';
+    else if(amt.length<3) amt = (amt+k).replace(/^0+(?=\d)/, '');
+    paintPad();
+  }
+  function openPad(){ amt = ''; paintPad(); $('hpDlg').showModal(); }
+  $('mHp').addEventListener('click', openPad);
+  $('hpNow').addEventListener('click', openPad);
+  $('hpNow').title = 'Click for damage, healing or temp HP';
+  $('hpDlg').querySelectorAll('[data-key]').forEach(b=>b.addEventListener('click', ()=>press(b.dataset.key)));
+  $('hpDlg').addEventListener('keydown', e=>{
+    if(/^[0-9]$/.test(e.key)) press(e.key);
+    else if(e.key==='Backspace') press('back');
+    else return;
+    e.preventDefault();
+  });
+  const TARGET = {dmg:'dmgBtn', heal:'healBtn', temp:'tempBtn'};
+  $('hpDlg').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click', ()=>{
+    const act = b.dataset.act;
+    $('hpDlg').close();
+    if(TARGET[act]){ $('hpAmt').value = amt; $(TARGET[act]).click(); }
+  }));
 })();
 </script>
 </body>

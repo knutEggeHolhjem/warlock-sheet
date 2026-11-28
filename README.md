@@ -2,7 +2,9 @@
 
 **Live page:** https://knuteggeholhjem.github.io/warlock-sheet/
 
-An interactive D&D 2024 character sheet for a forest gnome Great Old One warlock with Pact of the Tome. You can switch it between levels 3, 4 and 5. It tracks hit points, spell slots and other resources. It rolls attacks, saves and skills, and lists your spells with a Book of Shadows editor. It also keeps a roll history with undo.
+An interactive D&D 2024 character sheet for a forest gnome Great Old One warlock with Pact of the Tome. You can switch it between levels 3 and 7. It tracks hit points, spell slots and other resources. It rolls attacks, saves and skills, and lists your spells with a Book of Shadows editor. It also keeps a roll history with undo.
+
+On a phone, the sheet is split into sections: **Combat**, **Spells**, **Resources**, **Checks** and **More**. A bar at the top always shows hit points, spell slots left and what you're concentrating on. Tap the hit points to open a keypad for damage, healing or temp HP. The roll bar at the bottom keeps Eldritch Blast short, with to-hit and damage for each beam plus the total; tap it to see the dice. On a computer, everything shows on one page, and clicking the hit point number opens the same keypad.
 
 Everything is in one file, `index.html`: the HTML, CSS and JavaScript. There's no build step, and the only outside resource is Google Fonts.
 
@@ -23,7 +25,7 @@ With **Sync automatically** on, the sheet:
 - saves to GitHub a few seconds after each change;
 - asks which sheet to keep if this device and GitHub have both changed, so one device never silently overwrites another.
 
-The badge next to **Switch light or dark** shows the sync state.
+The badge next to the level buttons shows the sync state. Tap it to open the sync settings.
 
 Things to know:
 
@@ -43,7 +45,9 @@ Updating the page doesn't touch your saved character. If you change the code, ke
 
 ## Updating the page
 
-1. Replace `index.html` in this folder with the new version, keeping the name `index.html`.
+The auto-sync and the phone layout exist only in this repo's `index.html`. A version written from an older copy, such as one from a chat that started before these were added, still has the old sync. It has to be merged in rather than copied over. Do the merge with the tags `chat-index2` and `chat-index3`, which hold the earlier chat versions. To avoid merging, give the chat the current `index.html` from this repo (or the live page) to build on.
+
+1. Put the new or merged version in this folder as `index.html`.
 2. Commit and push:
 
    ```sh
