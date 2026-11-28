@@ -45,7 +45,7 @@ Updating the page doesn't touch your saved character. If you change the code, ke
 
 ## Updating the page
 
-The auto-sync and the phone layout exist only in this repo's `index.html`. A version written from an older copy, such as one from a chat that started before these were added, still has the old sync. It has to be merged in rather than copied over. Do the merge with the tags `chat-index2` and `chat-index3`, which hold the earlier chat versions. To avoid merging, give the chat the current `index.html` from this repo (or the live page) to build on.
+The auto-sync and the phone layout exist only in this repo's `index.html`. A version written from an older copy, such as one from a chat that started before these were added, still has the old sync. It has to be merged in rather than copied over. Do the merge with the local `chat-…` tags (`git tag -l 'chat-*'`), which hold each earlier chat version. To avoid merging, give the chat the current `index.html` from this repo (or the live page) to build on.
 
 1. Put the new or merged version in this folder as `index.html`.
 2. Commit and push:

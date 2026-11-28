@@ -224,6 +224,23 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .feat-list .lv{color:var(--muted); font-size:.85rem}
 .beam-total{border-top:1px solid var(--line); margin-top:.15rem; padding-top:.15rem}
 
+.spirit{margin-top:.75rem; padding:.7rem .75rem; border:1px solid var(--accent); border-radius:8px; background:var(--bg)}
+.spirit-head{display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap}
+.spirit-head strong{font-family:"Alegreya", Georgia, serif; font-size:1.1rem}
+.spirit .seg button{padding:.25rem .5rem; font-size:.9rem}
+.spirit .seg button[disabled]{opacity:.4; cursor:not-allowed}
+.spirit .note{margin:.45rem 0 0}
+.spirit-ctrl{display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.6rem; align-items:center}
+.spirit-ctrl input{width:4.2rem; padding:.3rem .4rem; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--ink); font:inherit}
+.spirit-hp{color:var(--muted)}
+.spirit-hp b{font-family:"Alegreya", Georgia, serif; font-size:1.4rem; color:var(--ink)}
+.spirit .hp-bar{margin-top:.4rem}
+.spirit-pick{display:grid; gap:.5rem}
+.spirit-pick button{text-align:left; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:.6rem .7rem}
+.spirit-pick button:hover{border-color:var(--accent)}
+.spirit-pick b{font-family:"Alegreya", Georgia, serif; font-size:1.05rem}
+.spirit-pick small{display:block; color:var(--muted); margin-top:.15rem}
+
 /* Phones and small tablets: one column, most-used panels first */
 @media (max-width:899px){
   .grid > .stack{display:contents}
@@ -422,6 +439,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
           <button type="button" data-quick="hunger" id="qHunger"><b>Hunger of Hadar tick</b><small>2d6 cold, 2d6 acid on a failed Dex save</small></button>
           <button type="button" data-quick="clair" id="qClair"><b>Clairvoyant Combatant</b><small id="qClairTxt"></small></button>
         </div>
+        <div class="spirit" id="spiritBox" hidden></div>
         <div class="conc" id="concBox">
           <div>Concentrating on: <strong id="concName">nothing</strong></div>
           <div style="display:flex; gap:.4rem; flex-wrap:wrap">
@@ -503,6 +521,13 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
   </div>
 </div>
 
+<dialog id="spiritDlg" aria-labelledby="spiritDlgH">
+  <h2 id="spiritDlgH">Summon Aberration</h2>
+  <p class="note" style="margin-top:0">Choose the kind of spirit to call. It can’t change until you summon again.</p>
+  <div class="spirit-pick" id="spiritPick"></div>
+  <div class="rests"><button class="btn" type="button" id="spiritCancel">Cancel</button></div>
+</dialog>
+
 <dialog id="codeDlg" aria-labelledby="codeH">
   <h2 id="codeH">Save code</h2>
   <p class="note" style="margin-top:0">Copy this code to keep your sheet, or paste a code here to load one.</p>
@@ -581,8 +606,8 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
   const SKILLS = [
     ['Acrobatics','dex'],['Animal Handling','wis'],['Arcana','int',1],['Athletics','str'],
     ['Deception','cha',1],['History','int'],['Insight','wis'],['Intimidation','cha'],
-    ['Investigation','int'],['Medicine','wis'],['Nature','int'],['Perception','wis'],
-    ['Performance','cha'],['Persuasion','cha',1],['Religion','int'],['Sleight of Hand','dex'],
+    ['Investigation','int'],['Medicine','wis'],['Nature','int'],['Perception','wis',1],
+    ['Performance','cha'],['Persuasion','cha'],['Religion','int'],['Sleight of Hand','dex'],
     ['Stealth','dex',1],['Survival','wis']
   ];
 
@@ -671,8 +696,8 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
       fx:'One creature is sent to a harmless demiplane and incapacitated. A creature from another plane doesn’t come back if you hold it the full minute. 30 ft.'},
     {n:'Confusion', lvl:4, src:'Patron', minLvl:7, save:'Wis, each turn', dur:'1 minute', conc:1, silent:1, cast:'slot',
       fx:'Creatures in a 10-ft sphere act randomly: wander, do nothing or attack someone nearby. Repeat save at the end of each turn. 90 ft.'},
-    {n:'Summon Aberration', lvl:4, src:'Patron', minLvl:7, save:'None', dur:'1 hour', conc:1, cast:'slot',
-      fx:'An aberrant spirit (beholderkin, slaad or star spawn) fights for you every turn. 90 ft.'}
+    {n:'Summon Aberration', lvl:4, src:'Patron', minLvl:7, save:'None', dur:'1 hour', conc:1, cast:'slot', summon:1,
+      fx:'Calls an aberrant spirit (beholderkin, mind flayer or slaad) that acts right after you. Needs a 400 gp vial, which isn’t used up. You choose its kind when you cast it, then control it in the Attacks panel. 90 ft.'}
   ];
 
   const PLAN = [
@@ -715,7 +740,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
   ];
 
   const DEFAULT = {name:'', level:3, hp:27, temp:0, slots:[0,0], cunning:0, misty:0, command:0, clairvoyant:0, animals:[0,0], hd:[0,0,0],
-    conc:'', adv:'normal', hex:false, tab:'leveled', tome:{c:['Guidance','Light','Mage Hand'], r:['Detect Magic','Find Familiar']}};
+    conc:'', adv:'normal', hex:false, spirit:{kind:'Beholderkin', hp:0}, tab:'leveled', tome:{c:['Guidance','Light','Mage Hand'], r:['Detect Magic','Find Familiar']}};
   const clone = o => JSON.parse(JSON.stringify(o));
 
   function load(){
@@ -732,6 +757,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
     if(!Array.isArray(S.slots) || S.slots.length!==2) S.slots = [0,0];
     S.hd = fit(S.hd, C.L);
     S.animals = fit(S.animals, C.pb);
+    if(!S.spirit || typeof S.spirit!=='object' || !['Beholderkin','Mind Flayer','Slaad'].includes(S.spirit.kind)) S.spirit = {kind:'Beholderkin', hp:0};
     if(!S.tome || !Array.isArray(S.tome.c)) S.tome = clone(DEFAULT.tome);
     if(S.tome.c.includes('Minor Illusion')){
       const repl = S.tome.c.includes('Mage Hand') ? 'Spare the Dying' : 'Mage Hand';
@@ -788,14 +814,15 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
       el.append(lbl, hit, dmg); wrap.append(el);
     });
     const landed = rows.filter(r=>!r.miss);
-    if(rows.length>1 && landed.length){
+    if(landed.length>1){
       const el = document.createElement('div'); el.className='beam beam-total';
       const lbl = document.createElement('span'); lbl.className='lbl'; lbl.textContent = 'Total';
       const mid = document.createElement('span');
       const dmg = document.createElement('span'); dmg.className='dmg';
       const db = document.createElement('b'); db.textContent = sum(landed.map(r=>r.dmg));
       const ds = document.createElement('small');
-      ds.textContent = landed.length===rows.length ? 'if every beam hits' : 'from the beams that didn’t roll a 1';
+      const unit = rows[0].unit || 'beam';
+      ds.textContent = landed.length===rows.length ? 'if every '+unit+' hits' : 'from the '+unit+'s that didn’t roll a 1';
       dmg.append(db, ds);
       el.append(lbl, mid, dmg); wrap.append(el);
     }
@@ -877,6 +904,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
   }
   function cast(sp){
     const C = ctx();
+    if(sp.summon && !sp.kindChosen){ openSpiritDlg(sp); return; }
     if(sp.cast==='eb'){ fireEB(); return; }
     if(sp.cast==='ritual'){ log(sp.n, 'Cast it as a ritual (10 minutes longer) between fights.', ''); return; }
     let how = '', warn = '';
@@ -898,6 +926,10 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
     let msg = '';
     if(sp.conc){ const ended = setConc(sp.n); if(ended) msg += ' Concentration on '+ended+' ended.'; }
     if(sp.hex){ S.hex = true; msg += ' Hex is now on your target.'; }
+    if(sp.summon){
+      S.spirit = {kind:S.spirit.kind, hp:spiritStats(C).max};
+      msg += ' Your '+S.spirit.kind.toLowerCase()+' spirit appears with '+S.spirit.hp+' hit points and acts right after you.';
+    }
     const dice = sp.dice ? val(sp.dice, C) : null;
     if(dice){
       const r = roll(dice[0], dice[1]);
@@ -1044,6 +1076,92 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
     save(); render();
   }
 
+  // Summon Aberration spirit
+  const SPIRITS = {
+    'Beholderkin': {atk:'Eye Ray', range:'ranged, 150 ft', die:8, type:'psychic', extra:'Flies 30 ft and can hover.'},
+    'Mind Flayer': {atk:'Psychic Slam', range:'melee', die:8, type:'psychic', extra:'Whispering Aura: at the start of its turn, each creature within 5 ft makes a Wis save or takes 2d6 psychic.'},
+    'Slaad': {atk:'Claw', range:'melee', die:10, type:'slashing', extra:'Regains 5 hit points at the start of its turn. A target it hits can’t regain hit points until its next turn.'}
+  };
+  function spiritStats(C){ return {ac:11+C.slot, max:40+10*(C.slot-4), n:Math.floor(C.slot/2), bonus:3+C.slot}; }
+  function spiritActive(){ return S.conc==='Summon Aberration' && S.spirit.hp>0; }
+  function spiritAttack(){
+    const C = ctx(), st = spiritStats(C), k = SPIRITS[S.spirit.kind], rows = [];
+    for(let i=1;i<=st.n;i++){
+      const r = d20(S.adv), crit = r.kept===20, miss = r.kept===1;
+      const dd = roll(crit?2:1, k.die), dmg = sum(dd)+st.bonus;
+      rows.push({label:'Attack '+i, unit:'attack', hit:r.kept+C.atk, d20:r.text, crit, miss, dmg,
+        note: k.type + (crit ? ' (d'+k.die+' '+dd.join(', ')+' + '+st.bonus+')' : '')});
+    }
+    log(S.spirit.kind+' '+k.atk, '', '', rows);
+  }
+  function spiritAura(){
+    const C = ctx(), r = roll(2,6);
+    log('Whispering Aura', '2d6 psychic: '+r.join(', ')+'. Each creature within 5 ft of the spirit makes a DC '+C.dc+' Wis save and takes this on a fail.', sum(r));
+  }
+  function spiritRegen(){
+    const st = spiritStats(ctx());
+    S.spirit.hp = Math.min(st.max, S.spirit.hp+5);
+    log('Regeneration', 'Your slaad spirit regains 5 hit points. Now at '+S.spirit.hp+' of '+st.max+'.', '');
+    save(); render();
+  }
+  function spiritHp(sign){
+    const st = spiritStats(ctx());
+    const v = parseInt((document.getElementById('spiritAmt')||{}).value, 10);
+    if(isNaN(v) || v<=0) return;
+    S.spirit.hp = Math.max(0, Math.min(st.max, S.spirit.hp + sign*v));
+    if(S.spirit.hp===0){
+      S.conc = '';
+      log('Spirit destroyed', 'It took '+v+' damage and disappears. Concentration on Summon Aberration ends.', '');
+    } else {
+      log(sign<0 ? 'Spirit took '+v+' damage' : 'Spirit healed '+v, 'Now at '+S.spirit.hp+' of '+st.max+'.', '');
+    }
+    save(); render();
+  }
+  function openSpiritDlg(sp){
+    const C = ctx(), st = spiritStats(C);
+    const pick = document.getElementById('spiritPick'); pick.innerHTML = '';
+    Object.keys(SPIRITS).forEach(name=>{
+      const k = SPIRITS[name];
+      const b = mk('button'); b.type = 'button';
+      b.append(mk('b','',name), mk('small','', `${st.n} × ${k.atk} (${k.range}), 1d${k.die} + ${st.bonus} ${k.type}. ${k.extra}`));
+      b.addEventListener('click', ()=>{
+        S.spirit.kind = name;
+        document.getElementById('spiritDlg').close();
+        cast(Object.assign({}, sp, {kindChosen:true}));
+      });
+      pick.append(b);
+    });
+    document.getElementById('spiritDlg').showModal();
+  }
+  document.getElementById('spiritCancel').addEventListener('click', ()=>document.getElementById('spiritDlg').close());
+  function mk(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; }
+  function mkBtn(text, fn, cls){ const b = mk('button', cls || 'btn small', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  function renderSpirit(C){
+    const box = document.getElementById('spiritBox');
+    const on = C.L>=7 && spiritActive();
+    box.hidden = !on;
+    if(!on) return;
+    const st = spiritStats(C), k = SPIRITS[S.spirit.kind];
+    box.innerHTML = '';
+    const head = mk('div','spirit-head');
+    head.append(mk('strong', '', S.spirit.kind+' spirit'));
+    const hp = mk('span','spirit-hp');
+    hp.append(mk('b','',String(S.spirit.hp)), document.createTextNode(' of '+st.max+' HP, AC '+st.ac));
+    head.append(hp);
+    const bar = mk('div','hp-bar'); const fill = mk('i'); fill.style.width = (S.spirit.hp/st.max*100)+'%'; bar.append(fill);
+    const stats = mk('p','note',
+      `${st.n} ${k.atk} attacks (${k.range}), ${sgn(C.atk)} to hit, 1d${k.die} + ${st.bonus} ${k.type}. Speed 30 ft. Immune to psychic. ${k.extra}`);
+    box.append(head, bar, stats);
+    const row = mk('div','spirit-ctrl');
+    row.append(mkBtn('Attack', spiritAttack, 'btn primary small'));
+    if(S.spirit.kind==='Mind Flayer') row.append(mkBtn('Whispering Aura', spiritAura));
+    if(S.spirit.kind==='Slaad') row.append(mkBtn('Regenerate', spiritRegen));
+    const inp = mk('input'); inp.type='number'; inp.min='0'; inp.inputMode='numeric'; inp.placeholder='HP'; inp.id='spiritAmt';
+    inp.setAttribute('aria-label','Damage or healing for the spirit');
+    row.append(inp, mkBtn('Damage', ()=>spiritHp(-1)), mkBtn('Heal', ()=>spiritHp(1)));
+    box.append(row);
+  }
+
   // Features by level
   function features(C){
     const f = [];
@@ -1091,7 +1209,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
 
     // Vitals
     const vit = [['14','Armor class'],[sgn(C.init),'Initiative'],['30 ft','Speed'],[String(C.dc),'Spell save DC'],
-      [sgn(C.atk),'Spell attack'],[sgn(C.pb),'Proficiency'],['9','Passive Perception'],['60 ft','Darkvision']];
+      [sgn(C.atk),'Spell attack'],[sgn(C.pb),'Proficiency'],[String(10+C.mod.wis+C.pb),'Passive Perception'],['60 ft','Darkvision']];
     const vEl = document.getElementById('vitals'); vEl.innerHTML = '';
     vit.forEach(([b,s])=>{ const d=document.createElement('div'); d.className='stat'; const bb=document.createElement('b'); bb.textContent=b; const ss=document.createElement('span'); ss.textContent=s; d.append(bb,ss); vEl.append(d); });
 
@@ -1111,6 +1229,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
     document.getElementById('concBox').classList.toggle('on', !!S.conc);
     document.getElementById('concSaveBtn').disabled = !S.conc;
     document.getElementById('concEndBtn').disabled = !S.conc;
+    renderSpirit(C);
     document.getElementById('concNote').textContent = 'Taking damage while concentrating rolls the save for you'
       + ', with advantage from Eldritch Mind.';
 
@@ -1232,7 +1351,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
     save(); render();
   });
   document.getElementById('longBtn').addEventListener('click', ()=>{
-    const keep = {name:S.name, level:S.level, adv:S.adv, tab:S.tab, tome:S.tome};
+    const keep = {name:S.name, level:S.level, adv:S.adv, tab:S.tab, tome:S.tome, spirit:{kind:S.spirit.kind, hp:0}};
     S = Object.assign(clone(DEFAULT), keep);
     S.hp = ctx().maxHp; normalize();
     log('Long rest', 'Hit points, slots, free casts and hit dice are all restored. Concentration ended.', '');
@@ -1662,6 +1781,7 @@ details.sync summary{cursor:pointer; font-family:"Alegreya", Georgia, serif; fon
     const conc = concName();
     setText($('mConc').lastElementChild, conc || '–');
     $('mConc').classList.toggle('on', !!conc);
+    $('mConc').title = conc ? 'Concentrating on '+conc+'. Tap to show combat.' : 'Show combat';
     if($('hpDlg').open) paintPad();
   }
   const watch = {subtree:true, childList:true, characterData:true, attributes:true};
